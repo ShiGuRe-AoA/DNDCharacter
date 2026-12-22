@@ -46,7 +46,6 @@ input,textarea{width:100%;border:0;border-bottom:1px solid var(--line);backgroun
 .summon-delete{border:1px solid #c9849370;border-radius:8px;background:#fff7f5;color:#984e60;padding:.38rem .7rem;font:700 .7rem/1 system-ui,sans-serif;cursor:pointer}
 @media(max-width:700px){.summon-top{grid-template-columns:repeat(2,minmax(0,1fr))}.summon-abilities{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.summon-fields{grid-template-columns:1fr}.summon-fields .field.large{grid-column:auto}.summon-summary-hp{font-size:.68rem}.summon-addbar p{font-size:.66rem}}
-@media print{.summon-addbar,.summon-card-actions{display:none}.summon-card:not([open]) .summon-body{display:none}.summon-card{break-inside:avoid}.summon-card summary:before{display:none}}
 
 
 /* 富文本输入：支持 Ctrl+B / Ctrl+I，保留原有表单数据接口 */
@@ -61,7 +60,6 @@ textarea.rich-source+.rich-editor{min-height:2.6rem;resize:none}
 .summon-fields textarea.rich-source+.rich-editor{min-height:2.6rem}
 .summon-fields .field.large textarea.rich-source+.rich-editor{min-height:4rem}
 .rich-editor b,.rich-editor strong{font-weight:800}
-@media print{.rich-editor{border:0;box-shadow:none}}
 
 
 /* 法术位数量与使用状态 */
@@ -75,9 +73,6 @@ textarea.rich-source+.rich-editor{min-height:2.6rem;resize:none}
 .slot-pip.used{background:#fff;box-shadow:inset 0 0 0 2px #31674d}
 .slot-count-label{color:#fff;font:600 .56rem/1 system-ui,sans-serif;opacity:.9}
 
-
-
-
 /* 本地角色立绘 */
 .portrait{position:relative;overflow:hidden;min-height:355px;padding:2.8rem 1rem 3.2rem;cursor:pointer}
 .portrait-placeholder{pointer-events:none}
@@ -90,78 +85,6 @@ textarea.rich-source+.rich-editor{min-height:2.6rem;resize:none}
 .portrait.has-image{background:radial-gradient(ellipse,#b8a1d324,transparent 75%)}
 .portrait.has-image .portrait-placeholder{display:none}
 @media(max-width:700px){.portrait{min-height:280px}}
-@media print{.portrait-controls{display:none}.portrait{break-inside:avoid}}
-
-@media print{body{background:#fff}.rail,.toolbar,.modifier-drawer,.toast,.footer{display:none}.sheet{width:100%;margin:0;box-shadow:none;border:0;border-radius:0}.content{padding:1.3rem 1.4rem 2rem}.chapter{margin-top:1.1rem;break-inside:auto}.chapter:first-child{margin-top:0}.identity{grid-template-columns:repeat(4,1fr)}.feature-grid{grid-template-columns:repeat(3,1fr)}.inventory{grid-template-columns:1.15fr 1.5fr .7fr}.skills-layout{grid-template-columns:.9fr 1.25fr}.spell-summary{grid-template-columns:1.3fr repeat(3,1fr)}.combat{grid-template-columns:repeat(5,1fr)}.abilities{grid-template-columns:repeat(6,1fr)}.ability-showcase{grid-template-columns:1.15fr .85fr}.portrait-layout{grid-template-columns:1fr 1.15fr}.traits,.two,.three{grid-template-columns:repeat(2,1fr)}.spell-level{grid-template-columns:5.2rem 1fr;gap:.6rem}.spell-level.empty{display:none}.level-badge{min-height:3.6rem;border-radius:14px}.level-badge b{font-size:1.4rem}.slots i{width:.5rem;height:.5rem}.panel{padding:.75rem .9rem;margin-bottom:.4rem}.panel:last-child{margin-bottom:0}textarea{min-height:0!important;height:auto!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-@page{size:A4;margin:11mm}
-
-/* PDF / print layout for the current interactive sheet */
-@page{size:A4;margin:9mm 10mm 10mm}
-@media print{
-  html,body{background:#fff!important}
-  body{font-size:9.5pt;line-height:1.42}
-  .rail,.toolbar,.modifier-drawer,.toast,.footer,.portrait-controls,.summon-addbar,.summon-card-actions{display:none!important}
-  .sheet{width:100%!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
-  .hero{min-height:0!important;padding:1.15rem 2rem 1rem!important;gap:1rem!important;break-inside:avoid!important;page-break-inside:avoid!important}
-  .hero:after{bottom:-12px;height:18px}
-  .hero h1{font-size:2.15rem!important}
-  .hero .eyebrow{font-size:.58rem;margin-bottom:.35rem}
-  .hero .hero-note{font-size:.72rem;margin-top:.4rem}
-  .dragon{font-size:3.1rem!important;width:auto!important}
-  .content{padding:.75rem .85rem 1rem!important}
-  .chapter{margin-top:.95rem!important;break-inside:auto}
-  .chapter:first-child{margin-top:0!important}
-  .chapter-head{margin-bottom:.55rem!important;break-after:avoid-page;page-break-after:avoid}
-  .chapter-head h2{font-size:1.25rem!important}
-  .mark{width:1.8rem;height:1.8rem}
-  .subtitle{margin:-.25rem 0 .7rem 3.3rem!important;font-size:.68rem!important}
-  /* Core page fix: keep the six ability cards in a 3×2 grid and give the radar chart real width. */
-  .ability-showcase{grid-template-columns:minmax(0,1.45fr) minmax(0,.85fr)!important;gap:.65rem!important;margin-top:.65rem!important;align-items:stretch}
-  .abilities{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:.45rem!important}
-  .ability{padding:.48rem .3rem .42rem!important;border-radius:24px 24px 14px 14px!important;break-inside:avoid!important;page-break-inside:avoid!important}
-  .ability h3{font-size:.67rem!important}
-  .ability .score{width:2.7rem!important;font-size:1.35rem!important;margin:.2rem auto!important}
-  .modifier{width:2.25rem!important;height:1.8rem!important;font-size:.78rem}
-  .radar-panel{min-height:0!important;padding:.55rem!important;grid-template-rows:auto 1fr auto}
-  .radar-panel .panel-title{font-size:.78rem!important;margin-bottom:.15rem!important}
-  .radar-wrap{height:185px!important;min-width:0}
-  .radar-summary{font-size:.56rem!important;line-height:1.35}
-  /* Follow the current page layout rather than reverting feature cards to three columns. */
-  .feature-grid{grid-template-columns:1fr!important;gap:.55rem!important}
-  .feature-grid>.panel{padding:.65rem .8rem!important}
-  .identity{grid-template-columns:repeat(4,minmax(0,1fr))!important}
-  .inventory{grid-template-columns:1.15fr 1.5fr .7fr!important}
-  .skills-layout{grid-template-columns:.9fr 1.25fr!important}
-  .spell-summary{grid-template-columns:1.3fr repeat(3,minmax(0,1fr))!important}
-  .combat{grid-template-columns:repeat(5,minmax(0,1fr))!important}
-  .portrait-layout{grid-template-columns:1fr 1.15fr!important}
-  .portrait{min-height:0!important;max-height:none!important;overflow:visible!important;padding:1rem .65rem 2rem!important;break-inside:avoid!important;page-break-inside:avoid!important}
-  #portrait-image{max-width:100%!important;max-height:220mm!important;object-fit:contain}
-  .traits,.two,.three{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-  .spell-level{grid-template-columns:5.2rem minmax(0,1fr)!important;gap:.55rem!important;break-inside:avoid!important;page-break-inside:avoid!important}
-  .spell-level.empty{display:none!important}
-  .level-badge{min-height:3.6rem!important;border-radius:14px!important}
-  .level-badge b{font-size:1.35rem!important}
-  .slots i{width:.5rem;height:.5rem}
-  .slot-tracker{gap:.18rem}
-  .slot-pips{gap:.16rem}
-  .slot-pip{width:.55rem;height:.55rem;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-  .slot-count{height:1.1rem!important;width:1.8rem!important;font-size:.62rem!important}
-  .panel{padding:.7rem .8rem!important;margin-bottom:.3rem!important;break-inside:avoid!important;page-break-inside:avoid!important}
-  .panel:before{display:none}
-  .panel-title{break-after:avoid-page;page-break-after:avoid}
-  .stat,.summon-card,.summon-card summary,.summon-card .summon-body{break-inside:avoid!important;page-break-inside:avoid!important}
-  .summon-card:not([open])>.summon-body,.summon-card .summon-body{display:grid!important}
-  .summon-card summary{padding:.45rem .7rem!important}
-  .summon-card summary:before{display:none!important}
-  .summon-list{gap:.5rem!important}
-  .rich-editor{min-height:0!important;height:auto!important;overflow:visible!important;resize:none!important;border-bottom-color:#d8cbb8!important;box-shadow:none!important}
-  textarea{min-height:0!important;height:auto!important}
-  .feature-grid textarea.rich-source+.rich-editor,.traits textarea.rich-source+.rich-editor,.story textarea.rich-source+.rich-editor,.summon-fields textarea.rich-source+.rich-editor,.summon-fields .field.large textarea.rich-source+.rich-editor{min-height:0!important}
-  .rich-editor:empty:before{content:""}
-  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-}
-
 
 /* 可重复添加的种族、职业、专长条目 */
 .feature-legacy-fields{display:none!important}
@@ -197,17 +120,6 @@ textarea.rich-source+.rich-editor{min-height:2.6rem;resize:none}
   .feature-entry-meta{grid-template-columns:minmax(0,4fr) minmax(0,1fr);gap:.4rem}
   .feature-entry summary{padding-inline:.5rem}
   .feature-use-pip{width:.55rem;height:.55rem;flex-basis:.55rem}
-}
-@media print{
-  .feature-category{break-inside:auto!important;page-break-inside:auto!important;padding:.55rem .65rem!important;margin-bottom:.45rem!important}
-  .feature-category-head{margin-bottom:.35rem}
-  .feature-add,.feature-entry-actions{display:none!important}
-  .feature-entry{break-inside:avoid!important;page-break-inside:avoid!important}
-  .feature-entry summary{min-height:1.1rem;padding:.08rem .35rem .12rem;justify-content:flex-end;cursor:default}
-  .feature-entry[open] .feature-entry-name{display:none}
-  .feature-entry[open] .feature-entry-slots{visibility:visible;flex:0 0 100%;width:100%;max-width:100%}
-  .feature-entry-body{padding:.1rem .5rem .5rem;gap:.35rem}
-  .feature-entry-description .rich-editor{min-height:0!important}
 }
 
 
@@ -268,9 +180,6 @@ textarea.rich-source+.rich-editor{min-height:2.6rem;resize:none}
     width:1.05rem;height:1.05rem;flex-basis:1.05rem;min-width:1.05rem;min-height:1.05rem;
   }
   .feature-category-footer button{padding:.42rem .62rem;font-size:.66rem}
-}
-@media print{
-  .feature-category-footer{display:none!important}
 }
 
 
@@ -335,12 +244,6 @@ textarea.rich-source+.rich-editor{min-height:2.6rem;resize:none}
 @media(max-width:560px){
   .spell-level{grid-template-columns:5.6rem minmax(0,1fr);gap:.45rem}
   .spell-list{padding:.4rem .45rem}
-}
-@media print{
-  .spell-add,.spell-dialog,.spell-entry-body{display:none!important}
-  .spell-list{min-height:0;padding:.3rem!important}
-  .spell-entry summary{list-style:none;padding:.2rem .3rem}
-  .spell-entry summary::before{display:none}
 }
 </style>
 <!-- Static HTML export copies this head. Keep the illustration assets self-contained. -->
@@ -595,6 +498,7 @@ h1,h2,h3,h4,p { margin:0 }
   .toolbar button { padding:.45rem .08rem; font-size:.83rem }
   .toolbar button:nth-of-type(7) { grid-column:1/-1 }
   .toolbar-tip { font-size:.72rem }
+  .toolbar:has(#save-static) { grid-template-columns:auto 1fr }
   .ability-showcase { grid-template-columns:1fr }
   .ability h3 { font-size:.94rem }
   .ability h3::before { width:2.4rem }
@@ -688,55 +592,26 @@ h1,h2,h3,h4,p { margin:0 }
   .feature-category-footer { flex-wrap:wrap }
   .portrait-layout .two { grid-template-columns:1fr }
   .toolbar-tip { display:none }
-  .toolbar:has(#save-static) { grid-template-columns:1fr 1fr }
+  .toolbar:has(#save-static) { grid-template-columns:1fr }
 }
 @media (prefers-reduced-motion:reduce) {
   html { scroll-behavior:auto }
   *,*::after,*::before { transition:none !important }
 }
-@media print {
-  .chapter-tools,.footer,.mark,.portrait-placeholder span,.spell-matches,.auto-hint { display:none !important }
-  .sheet,.sheet.hp-zero { filter:none; background:white; box-shadow:none }
-  .hero { background:white; color:var(--deep); border-bottom:1px solid var(--pine); padding:.2rem 0 .6rem !important }
-  .hero h1 { font-size:1.55rem !important }
-  .hero-note,.eyebrow,.subtitle:empty { display:none }
-  .chapter-head h2 { padding-left:.5rem; border-left:3px solid var(--pine); font-size:1.04rem !important }
-  .panel,.ability { background:white; border-radius:5px !important; box-shadow:none }
-  .field label,.panel-title,.stat strong,.ability h3,.radar-summary { color:#23382a }
-  .ability h3::before { display:none }
-  .chapter-head,.subtitle { break-after:avoid-page; page-break-after:avoid }
-  .subtitle { margin:0 0 .5rem !important }
-  .chapter:has(.portrait-layout) { break-before:auto }
-  .identity { grid-template-columns:1.25fr 1.1fr 1.1fr .8fr 1fr !important; gap:.52rem }
-  .combat+.three { grid-template-columns:repeat(3,minmax(0,1fr)) !important; gap:.55rem; break-inside:avoid }
-  .combat+.three .panel { padding:.56rem !important }
-  .hp-fill { background:#2a684a }
-  .skills-layout { gap:.55rem }
-  .checks { gap:.2rem }
-  .check { min-height:1.57rem; line-height:1.3 }
-  .skill-side { gap:.5rem }
-  .panel-title { margin-bottom:.55rem }
-  .portrait,.portrait.has-image { border-radius:.4rem; background:white; border-color:#9daa9e }
-  .portrait:not(.has-image) { padding:1rem !important }
-  .portrait-placeholder { font-size:0 }
-  .portrait-placeholder::before { content:"角色肖像"; font-size:9pt; color:var(--muted) }
-  .summon-ability,.summon-card { background:white; border-radius:5px; box-shadow:none }
-  .summon-ability input::placeholder { color:transparent }
-  .coin { border-radius:4px; background:white }
-  .rich-editor,.panel,.field { overflow-wrap:anywhere; min-width:0 }
-  .chapter-head+.subtitle { break-inside:avoid }
-  .ability-showcase,.portrait-layout { break-inside:avoid }
-  .feature-category-head { break-after:avoid }
-  .feature-entry-name { white-space:normal; overflow-wrap:anywhere }
-  .level-badge { background:#22583f }
-  .rich-editor { color:#202b23 }
-  .slot-count+.rich-editor { color:white }
-}
 
 </style>
+<meta name="referrer" content="same-origin">
+<link rel="stylesheet" href="css/share.css" id="share-styles">
+<script id="view-guard">
+if(new URLSearchParams(location.search).has("view")){
+  document.documentElement.classList.add("view-only","view-loading");
+  const meta=document.createElement("meta");
+  meta.name="robots";meta.content="noindex,nofollow,noarchive";document.head.append(meta);
+}
+</script>
 </head>
 <body>
-<div class="toolbar" aria-label="角色卡数据工具"><button type="button" id="export-json" title="导出语义化 Character JSON v9">导出 JSON</button><button type="button" class="secondary" id="import-json">读取 JSON</button><button type="button" class="secondary" id="export-fvtt-json" title="导出 Foundry VTT / D&D 5e 可导入的 Actor JSON">导出 FVTT</button><button type="button" id="export-html">导出静态 HTML</button><button type="button" class="secondary" id="export-pdf">导出 PDF</button><input type="file" id="json-file" accept="application/json,.json" hidden></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toolbar" aria-label="角色卡数据工具"><button type="button" id="export-json" title="导出语义化 Character JSON v9">导出 JSON</button><button type="button" class="secondary" id="import-json">读取 JSON</button><button type="button" class="secondary" id="export-fvtt-json" title="导出 Foundry VTT / D&D 5e 可导入的 Actor JSON">导出 FVTT</button><button type="button" id="export-html">导出静态 HTML</button><button type="button" id="share-card" disabled>导出查看链接</button><input type="file" id="json-file" accept="application/json,.json" hidden></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <main class="sheet">
 <header class="hero"><div><p class="eyebrow">D&amp;D · FIFTH EDITION</p><h1>冒险者角色卡</h1><p class="hero-note">记录属性、旅途与故事，陪伴角色走过每一次冒险。</p></div></header>
 <div class="chapter-tools">
@@ -758,7 +633,7 @@ h1,h2,h3,h4,p { margin:0 }
 <section class="chapter" id="combat"><div class="chapter-head"><span class="mark" aria-hidden="true"></span><h2>战斗与检定</h2></div><p class="subtitle" hidden></p>
 <div class="grid combat"><div class="panel stat"><strong>护甲等级 AC</strong><input aria-label="护甲等级" inputmode="numeric" data-field="combat.armorClass"></div><div class="panel stat"><strong>先攻</strong><input class="auto-field" id="initiative" data-auto="initiative" data-auto-skip aria-label="先攻" inputmode="numeric" data-field="combat.initiative"></div><div class="panel stat"><strong>速度</strong><input aria-label="速度" data-field="combat.speed"></div><div class="panel stat"><strong>熟练加值</strong><input class="auto-field" data-auto="proficiency-bonus" id="proficiency-bonus" aria-label="熟练加值" inputmode="numeric" value="2" data-field="combat.proficiencyBonus"></div><div class="panel stat"><strong>被动察觉</strong><input class="auto-field" id="passive-perception" data-auto="passive-perception" data-auto-skip aria-label="被动察觉" inputmode="numeric" data-field="combat.passivePerception"></div></div>
 <div class="grid three" style="margin-top:1rem"><div class="panel field"><h3 class="panel-title">生命值</h3><label>上限</label><input class="auto-field" id="hp-max" data-auto="hp-max" inputmode="numeric" data-field="combat.hitPoints.maximum"><label>当前</label><input id="hp-current" inputmode="numeric" data-field="combat.hitPoints.current"><label>临时</label><input id="hp-temp" inputmode="numeric" data-field="combat.hitPoints.temporary"><div class="hp-bar" id="hp-bar" aria-label="生命值比例"><div class="hp-fill" id="hp-fill"></div></div><p class="hp-label" id="hp-label">尚未填写生命值</p></div><div class="panel field"><h3 class="panel-title">生命骰</h3><label>总数</label><input class="auto-field" id="hit-dice-count" data-auto="hit-dice-count" inputmode="numeric" data-field="combat.hitDice.total"><label>类型</label><input class="auto-field" id="hit-die-type" data-auto="hit-die-type" placeholder="例如 d8" data-field="combat.hitDice.denomination"><p class="auto-hint">匹配单一职业与等级后自动填写；手动输入可覆盖，清空可恢复自动计算。</p></div><div class="panel field"><h3 class="panel-title">死亡豁免</h3><label>成功　○　○　○</label><input data-field="combat.deathSaves.successes"><label>失败　○　○　○</label><input data-field="combat.deathSaves.failures"><label>状态与备注</label><input data-field="combat.deathSaves.notes"></div></div>
-<div class="grid skills-layout" style="margin-top:1rem"><div class="skill-side"><div class="panel"><h3 class="panel-title">豁免检定</h3><div class="checks" id="saves"></div><p class="legend"><i></i> 未熟练　<i class="p"></i> 熟练　<i class="e"></i> 精通；连续点击标记切换</p></div><div class="panel field"><h3 class="panel-title">其他熟练与感知</h3><label>工具熟练</label><textarea data-field="combat.otherProficiencies.tools"></textarea><label>护甲与武器熟练</label><textarea data-field="combat.otherProficiencies.armorAndWeapons"></textarea><label>被动调查 / 洞悉</label><input data-field="combat.passiveInvestigationInsight"></div></div><div class="panel"><h3 class="panel-title">技能</h3><div class="checks" id="skills"></div><p class="legend"><i></i> 未熟练　<i class="p"></i> 熟练　<i class="e"></i> 精通（双倍熟练加值）</p></div></div>
+<div class="grid skills-layout" style="margin-top:1rem"><div class="skill-side"><div class="panel"><h3 class="panel-title">豁免检定</h3><div class="checks" id="saves"></div><p class="legend"><i></i> 未熟练　<i class="p"></i> 熟练　<i class="e"></i> 精通<span class="edit-hint">；连续点击标记切换</span></p></div><div class="panel field"><h3 class="panel-title">其他熟练与感知</h3><label>工具熟练</label><textarea data-field="combat.otherProficiencies.tools"></textarea><label>护甲与武器熟练</label><textarea data-field="combat.otherProficiencies.armorAndWeapons"></textarea><label>被动调查 / 洞悉</label><input data-field="combat.passiveInvestigationInsight"></div></div><div class="panel"><h3 class="panel-title">技能</h3><div class="checks" id="skills"></div><p class="legend"><i></i> 未熟练　<i class="p"></i> 熟练　<i class="e"></i> 精通（双倍熟练加值）</p></div></div>
 <div class="panel" style="margin-top:1rem"><h3 class="panel-title">攻击与施法</h3><table><thead><tr><th>名称</th><th>攻击加值</th><th>伤害 / 类型</th><th>射程 / 备注</th></tr></thead><tbody id="attacks"></tbody></table></div>
 </section>
 
@@ -846,7 +721,7 @@ h1,h2,h3,h4,p { margin:0 }
   </form>
 </dialog>
 <script>
-const __HEAD_HTML=document.head.outerHTML;
+const __HEAD_HTML=(()=>{const head=document.head.cloneNode(true);head.querySelectorAll('#share-styles,#view-guard').forEach(el=>el.remove());return head.outerHTML})();
 const __BODY_HTML=(()=>{const c=document.body.cloneNode(true);c.querySelectorAll('script').forEach(s=>s.remove());return c.outerHTML})();
 const __SCRIPT_SOURCE=document.currentScript?document.currentScript.textContent:'';
 let __sheetId=null;
@@ -1211,28 +1086,6 @@ function markEmptySpells(){
     group.classList.toggle('empty',!hasSpells&&!group.querySelector('.slot-pip'));
   }
 }
-let __printSummonOpenStates=null;
-let __printFeatureOpenStates=null;
-window.addEventListener('beforeprint',()=>{
-  markEmptySpells();
-  document.activeElement?.closest('.rich-editor')?.blur();
-  updateDerived();
-  updateRadar();
-  __printSummonOpenStates=[...document.querySelectorAll('.summon-card')].map(card=>card.open);
-  document.querySelectorAll('.summon-card').forEach(card=>{card.open=true});
-  __printFeatureOpenStates=[...document.querySelectorAll('.feature-entry')].map(card=>card.open);
-  document.querySelectorAll('.feature-entry').forEach(card=>{card.open=true});
-});
-window.addEventListener('afterprint',()=>{
-  if(__printSummonOpenStates){
-    document.querySelectorAll('.summon-card').forEach((card,index)=>{card.open=Boolean(__printSummonOpenStates[index])});
-    __printSummonOpenStates=null;
-  }
-  if(__printFeatureOpenStates){
-    document.querySelectorAll('.feature-entry').forEach((card,index)=>{card.open=Boolean(__printFeatureOpenStates[index])});
-    __printFeatureOpenStates=null;
-  }
-});
 const abilityMod=ability=>{const el=document.querySelector(`[data-ability="${ability}"]`);if(!el||el.value.trim()==='')return null;const score=Number(el.value);return Number.isFinite(score)?Math.floor((score-10)/2):null};
 const proficiencyBonus=()=>{const value=Number(document.querySelector('#proficiency-bonus').value);return Number.isFinite(value)?value:0};
 const modifierInputs=()=>[...document.querySelectorAll('[data-modifier]')];
@@ -1313,13 +1166,15 @@ function updateClassAndHealth(){
 function updateHpVisual(){
   const maxEl=document.querySelector('#hp-max'),currentEl=document.querySelector('#hp-current'),bar=document.querySelector('#hp-bar'),fill=document.querySelector('#hp-fill'),label=document.querySelector('#hp-label'),sheet=document.querySelector('.sheet');
   const hasMax=maxEl.value.trim()!==''&&Number.isFinite(Number(maxEl.value))&&Number(maxEl.value)>0,hasCurrent=currentEl.value.trim()!==''&&Number.isFinite(Number(currentEl.value));
-  if(!hasMax||!hasCurrent){fill.style.width='0%';bar.classList.remove('low','zero');sheet.classList.remove('hp-low','hp-zero');label.textContent='填写当前与最大生命值后显示血量';bar.setAttribute('aria-label','生命值尚未完整填写');return}
+  if(!hasMax||!hasCurrent){fill.style.width='0%';bar.classList.remove('low','zero');sheet.classList.remove('hp-low','hp-zero');label.textContent=document.documentElement.classList.contains('view-only')?'生命值尚未完整填写':'填写当前与最大生命值后显示血量';bar.setAttribute('aria-label','生命值尚未完整填写');return}
   const max=Number(maxEl.value),current=Number(currentEl.value),ratio=Math.max(0,Math.min(1,current/max)),zero=current<=0,low=!zero&&ratio<.5;
   fill.style.width=`${ratio*100}%`;bar.classList.toggle('low',low);bar.classList.toggle('zero',zero);sheet.classList.toggle('hp-low',low);sheet.classList.toggle('hp-zero',zero);label.textContent=`${current} / ${max}（${Math.round(ratio*100)}%）`;bar.setAttribute('aria-label',`当前生命值 ${current}，最大生命值 ${max}，剩余 ${Math.round(ratio*100)}%`);
 }
 let lastRadarFrame;
 function updateRadar(){
-  const canvas=document.querySelector('#ability-radar'),wrap=canvas.parentElement,ctx=canvas.getContext('2d');
+  const canvas=document.querySelector('#ability-radar');
+  if(!canvas)return;
+  const wrap=canvas.parentElement,ctx=canvas.getContext('2d');
   const dpr=Math.min(window.devicePixelRatio||1,2),width=Math.max(180,wrap.clientWidth),height=Math.max(160,wrap.clientHeight);
   const defs=[['力量','str'],['敏捷','dex'],['体质','con'],['智力','int'],['感知','wis'],['魅力','cha']];
   const raw=defs.map(([,key])=>{const input=document.querySelector(`[data-ability="${key}"]`);const value=Number(input.value);return input.value.trim()!==''&&Number.isFinite(value)?Math.max(0,value):0});
@@ -1657,7 +1512,10 @@ function createSummonCard(data={}){
   details.querySelector('summary').addEventListener('click',()=>{});
   document.querySelector('#summon-list').appendChild(details);
   attachRichEditor(details);
-  Object.entries(data.rich||{}).forEach(([key,html])=>{const control=details.querySelector(`[data-summon-field="${key}"]`);if(control)restoreRichEditor(control,html)});
+  details.querySelectorAll('[data-summon-field]').forEach(control=>{
+    const html=data.rich?.[control.dataset.summonField];
+    if(typeof html==='string')restoreRichEditor(control,html);
+  });
   updateSummonSummary(details);
   return details;
 }
@@ -2008,7 +1866,7 @@ function characterMergePreservingUnknown(base,next){
   }
   return merged;
 }
-function characterCollectData(){
+function characterCollectData({share=false}={}){
   const result={
     schema:'dnd-character-sheet',version:CHARACTER_SCHEMA_VERSION,
     exportedAt:new Date().toISOString(),sheetId:ensureSheetId(),
@@ -2044,6 +1902,12 @@ function characterCollectData(){
   autoFields().forEach(el=>result.automation.overrides[el.dataset.auto]={overridden:el.dataset.overridden==='1',value:el.value});
   modifierInputs().forEach(el=>result.automation.modifiers[el.dataset.modifier]=el.checked);
   result.automation.modifierValues=saveModifierNumeric();
+  if(share){
+    // Skip private IDs and imported extensions when publishing a visible snapshot.
+    delete result.sheetId;
+    delete result.extensions;
+    return result;
+  }
   return characterMergePreservingUnknown(__characterImportedBase,result);
 }
 function collectData(){return characterCollectData()}
@@ -2491,7 +2355,7 @@ function buildStaticHTML(){
   const data=collectData();
   const doc=new DOMParser().parseFromString(__BODY_HTML,'text/html');
   const toolbar=doc.querySelector('.toolbar');
-  if(toolbar)toolbar.innerHTML='<button type="button" id="save-static">保存更改</button><button type="button" class="secondary" id="export-pdf">导出 PDF</button><span class="toolbar-tip" title="打开页面即自动保存到本机；点击「保存更改」可下载更新后的 HTML 文件并覆盖旧文件；「导出 PDF」通过浏览器打印窗口另存为 PDF">已启用本机自动保存</span>';
+  if(toolbar)toolbar.innerHTML='<button type="button" id="save-static">保存更改</button><span class="toolbar-tip" title="更改会保存在本机，也可以下载更新后的 HTML 文件">已启用本机自动保存</span>';
   const bodyMarkup=doc.body.innerHTML;
   const json=JSON.stringify(data).replace(/<\//g,'<\\/');
   return '<!doctype html>\n<html lang="zh-CN">'+__HEAD_HTML+'<body>'+bodyMarkup+'\n'+__scriptTag('',__SCRIPT_SOURCE)+'\n'+__scriptTag('id="sheet-initial-data" type="application/json"',json)+'\n'+__scriptTag('',STATIC_RUNTIME_SOURCE)+'</body></html>';
@@ -2508,8 +2372,6 @@ function downloadStaticHTML(){
 }
 var _exportHtmlBtn=document.querySelector('#export-html');
 if(_exportHtmlBtn)_exportHtmlBtn.addEventListener('click',()=>{downloadStaticHTML();toast('已导出静态 HTML 角色卡')});
-var _exportPdfBtn=document.querySelector('#export-pdf');
-if(_exportPdfBtn)_exportPdfBtn.addEventListener('click',()=>{toast('在打印窗口把目标选为「另存为 PDF」');setTimeout(()=>window.print(),420)});
 let radarFrame;
 function queueRadar(){
   if(radarFrame!==undefined)return;
@@ -2657,6 +2519,7 @@ async function syncClassRules(){
   }
 }
 function scheduleClassRules(){
+  if(document.documentElement.classList.contains('view-only'))return;
   classSyncVersion++;
   clearTimeout(classSyncTimer);
   if(!classEntry())subclassInput.closest('.field').querySelector('ul').hidden=true;
@@ -2690,9 +2553,10 @@ for(const input of [classInput,levelInput,subclassInput])input.addEventListener(
 
 updateDerived();
 markEmptySpells();
-if(!document.querySelector('#save-static'))enableClassCatalog();
+if(!document.querySelector('#save-static')&&!document.documentElement.classList.contains('view-only'))enableClassCatalog();
 </script>
 <script src="js/db.js"></script>
 <script src="js/cloud.js"></script>
+<script src="js/sharing.js"></script>
 <script src="js/editor-storage.js"></script>
 </body></html>

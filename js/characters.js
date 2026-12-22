@@ -82,7 +82,7 @@ function card(data) {
     await repository.update(latest);
     await refresh();
   }), button('导出 JSON', () => exportJSON(data, title)), button('删除', async () => {
-    if (!window.confirm('删除「' + title + '」的' + (isCloud ? '云端' : '本机') + '存档？')) return;
+    if (!window.confirm('删除「' + title + '」的' + (isCloud ? '云端' : '本机') + '存档？\n已分享的查看链接仍会有效。如需停止分享，请先在生成链接的浏览器里打开角色卡并撤销链接。')) return;
     await repository.delete(data.sheetId);
     await refresh();
   }));

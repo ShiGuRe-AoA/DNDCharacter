@@ -1,0 +1,68 @@
+/* Link management belongs to the online editor. Static exports omit this sheet. */
+#share-card { background:#e9d19d; border-color:#ffe4aa; color:#163729 }
+#share-card:hover { background:#fff0c8; color:#173a2c }
+#share-card:disabled { opacity:.56; cursor:wait }
+.share-dialog {
+  width:min(32.5rem,calc(100% - 1.5rem)); padding:clamp(1rem,4vw,1.6rem);
+  max-height:calc(100dvh - 1.5rem); border:1px solid #c8bd9d; border-top:4px solid #34644b;
+  border-radius:12px; background:var(--paper); color:var(--ink); box-shadow:0 12px 45px #071d1744;
+  font:400 .95rem/1.7 var(--sans);
+}
+.share-dialog::backdrop { background:#09241ec7 }
+.share-dialog :is(header,footer),.share-row { display:flex; align-items:center; gap:.6rem }
+.share-dialog header,.share-dialog footer { justify-content:space-between }
+.share-dialog h2 { color:var(--deep); font:800 1.4rem/1.35 var(--heading); letter-spacing:.05em }
+.share-dialog button {
+  background:#fffefa; color:var(--deep); font:600 .9rem/1.4 var(--sans);
+  border:1px solid #a1b39f; border-radius:6px; cursor:pointer; min-height:2.65rem;
+  padding:.56rem .86rem; white-space:nowrap;
+}
+.share-dialog button:disabled { opacity:.65; cursor:wait }
+.share-dialog .close-share { border:0; background:none; font:400 1.6rem/1 var(--sans); padding:.2rem; width:2.65rem }
+.share-dialog button:hover { background:#e8efe1 }
+.share-dialog .share-primary { background:#245a40; color:#fff; border-color:#245a40 }
+.share-dialog .share-primary:hover { background:#123c29 }
+.share-dialog .revoke { border-color:#c3978a; color:#903024 }
+.share-dialog .revoke:hover { background:#faeee9 }
+.share-dialog [data-publish] { margin-left:auto }
+.share-intro { margin:.6rem 0 .85rem }
+.share-notice { color:#5b421d; font-size:.875rem; background:#f5ebd2; border-radius:6px; padding:.65rem .85rem }
+.share-existing { margin-top:1rem }
+.share-existing label { color:var(--deep); font-weight:700 }
+.share-row { margin:.3rem 0 .4rem }
+.share-row input { min-width:0; color:#213c32; font:400 1rem/1.45 var(--sans); min-height:2.65rem; border:1px solid #9aaf9d; border-radius:6px; background:white; padding-inline:.6rem }
+.share-date,.share-policy { color:var(--muted); font-size:.83rem }
+.share-date time,.view-only .toolbar time { display:inline-block; white-space:nowrap }
+.share-date time:first-child,.view-only .toolbar time:first-child { margin-right:.6rem }
+.share-dialog a { color:#1b573a; font-weight:600; font-size:.89rem; text-underline-offset:.2em }
+.share-policy { margin-top:.85rem }
+.share-status { color:#1c5b37; font-size:.88rem; margin-top:.55rem }
+.share-status:empty { display:none }
+.share-status.error { color:#903024 }
+.share-dialog footer { margin-top:1.1rem; padding-top:.95rem; border-top:1px solid #cbd2bd }
+.view-loading .sheet, .view-only .toolbar button { display:none !important }
+.view-only .toolbar { display:flex; justify-content:space-between; gap:.25rem .8rem; flex-wrap:wrap; align-items:center }
+.view-only .toolbar strong { color:#f7db94; font:700 1rem/1.5 var(--heading) }
+.view-only .toolbar span { font-size:.85rem; line-height:1.6; color:#f2f4e7 }
+.view-only .hero h1 { font-size:clamp(1.48rem,3vw,2.25rem); max-width:54%; overflow-wrap:anywhere }
+.view-only .rich-editor { background:#f7f9f3; color:#173527; border-color:#dce3d5; cursor:text; user-select:text }
+.view-only .rich-editor:empty::before { content:"—"; color:#617568 }
+.view-only .slot-count+.rich-editor { color:#fff; background:transparent; border-color:#ffffff75 }
+.view-only .slot-count+.rich-editor:empty::before { color:inherit }
+.view-only .spell-level[hidden] { display:none }
+.view-only textarea.rich-source+.rich-editor { min-height:2.8rem }
+.view-only :is(.prof,.slot-pip,.portrait,.spell-option,.modifier-option,.modifier-option input) { cursor:default }
+.view-only :disabled { opacity:1; -webkit-text-fill-color:currentColor }
+.view-only :is(.prof,.slot-pip,.spell-option input):hover { transform:none }
+.view-only .modifier-intro { display:none }
+.view-only .modifier-list { margin-top:1rem }
+.view-only .portrait { padding:1rem }
+.view-only .chapter-tools .modifier-tab { white-space:nowrap }
+.view-only .summon-addbar { background:none; padding-left:0; border:none; box-shadow:none }
+.view-only .feature-entry summary:focus-visible,.view-only .spell-entry summary:focus-visible { outline-offset:-3px }
+@media (max-width:620px) {
+  .view-only .hero h1 { font-size:1.38rem }
+  .view-only .toolbar span { font-size:.77rem }
+  .view-only .toolbar { padding:.55rem .85rem }
+  .share-dialog .share-row button { padding-inline:.6rem }
+}

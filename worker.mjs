@@ -213,8 +213,104 @@ async function classCatalog(request,db){
   return json({subclasses:subclasses.results,features:features.results,subclassFeatures:subclassFeatures.results});
 }
 
+// Each export has two independent capabilities. Opening the public link never
+// requires a session cookie, a character ID, or the right to replace the snapshot.
+const SHARE_DURATION = 30 * 24 * 60 * 60 * 1000;
+const SHARE_LIMIT = 30;
+const initializedShares = new WeakSet();
+
+async function ensureShares(db) {
+  if (initializedShares.has(db)) return;
+  // Existing installations may have only the original accounts migration.
+  // Keep these idempotent statements in sync with 0002_character_shares.sql.
+  await db.prepare(`CREATE TABLE IF NOT EXISTS character_shares (
+      view_hash TEXT PRIMARY KEY, manage_hash TEXT NOT NULL UNIQUE,
+      creator_bucket TEXT NOT NULL, updated_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL, data TEXT NOT NULL
+    )`).run();
+  await db.batch([
+    db.prepare('CREATE INDEX IF NOT EXISTS shares_expiration ON character_shares(expires_at)'),
+    db.prepare('CREATE INDEX IF NOT EXISTS shares_creator ON character_shares(creator_bucket, expires_at)')
+  ]);
+  initializedShares.add(db);
+}
+
+function snapshotJSON(data) {
+  if (data?.schema !== 'dnd-character-sheet' || data.version !== 9 ||
+      !data.identity || typeof data.identity !== 'object' || Array.isArray(data.identity)) {
+    fail(400, '查看链接需要有效的角色卡');
+  }
+  if (data.portrait && (typeof data.portrait !== 'string' ||
+      !/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/i.test(data.portrait))) {
+    fail(400, '请重新上传角色立绘后再分享');
+  }
+  const groups = [data.summons, ...['race', 'classFeatures', 'other'].map(k => data.featureEntries?.[k]),
+    ...Array.from({length: 10}, (_, level) => data.spellbook?.spells?.[level])];
+  if (groups.some(g => g != null && (!Array.isArray(g) || g.length > 500 ||
+      g.some(item => !item || typeof item !== 'object' || Array.isArray(item))))) {
+    fail(400, '角色卡条目过多或格式不正确');
+  }
+  // Discard import metadata, extensions, legacy fields and the private sheet ID.
+  const keys = ['schema','version','identity','abilities','combat','proficiencies','attacks',
+    'featureEntries','resources','profile','spellbook','summons','portrait','formattedText','automation'];
+  const text = JSON.stringify(Object.fromEntries(keys.map(key => [key, data[key]])));
+  if (encoder.encode(text).length > MAX_CARD_BYTES) fail(413, '角色卡过大，请缩小立绘后重试');
+  return text;
+}
+
+async function shareRequest(request, db) {
+  const method = request.method;
+  if (!['GET', 'POST', 'PUT', 'DELETE'].includes(method)) fail(405, '不支持此操作');
+  if (!db) fail(503, '查看链接服务尚未配置');
+  if (method !== 'GET' && request.headers.get('Origin') !== new URL(request.url).origin) {
+    fail(403, '请求来源无效');
+  }
+  const unavailable = () => fail(404, '查看链接无效、已撤销或已过期');
+  const token = request.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{48})$/)?.[1];
+  if (method !== 'POST' && !token) unavailable();
+  const digest = token ? await hashToken(token) : null;
+  const now = Date.now();
+  const expiresAt = now + SHARE_DURATION;
+  await ensureShares(db);
+  if (method === 'GET') {
+    const row = await db.prepare(
+      'SELECT data,updated_at,expires_at FROM character_shares WHERE view_hash = ? AND expires_at > ?'
+    ).bind(digest, now).first();
+    if (!row) unavailable();
+    return json({card: JSON.parse(row.data), updatedAt: row.updated_at, expiresAt: row.expires_at});
+  }
+  if (method === 'DELETE') {
+    const result = await db.prepare('DELETE FROM character_shares WHERE manage_hash = ?').bind(digest).run();
+    if (!result.meta.changes) unavailable();
+    return json({ok: true});
+  }
+  const data = snapshotJSON(await readBody(request, MAX_CARD_BYTES));
+  if (method === 'PUT') {
+    const result = await db.prepare(`UPDATE character_shares SET data = ?, updated_at = ?, expires_at = ?
+      WHERE manage_hash = ? AND expires_at > ?`).bind(data, now, expiresAt, digest, now).run();
+    if (!result.meta.changes) unavailable();
+    return json({updatedAt: now, expiresAt});
+  }
+
+  // Bound anonymous storage. Cloudflare sets CF-Connecting-IP on the deployed Worker.
+  const bucket = await hashToken('share:' + (request.headers.get('CF-Connecting-IP') || 'local'));
+  const viewKey = random(24), manageKey = random(24);
+  const [, inserted] = await db.batch([
+    db.prepare('DELETE FROM character_shares WHERE view_hash IN (SELECT view_hash FROM character_shares WHERE expires_at <= ? LIMIT 50)').bind(now),
+    db.prepare(`INSERT INTO character_shares (view_hash, manage_hash, creator_bucket, updated_at, expires_at, data)
+      SELECT ?, ?, ?, ?, ?, ?
+      WHERE (SELECT COUNT(*) FROM character_shares WHERE creator_bucket = ? AND expires_at > ?) < ?`)
+      .bind(await hashToken(viewKey), await hashToken(manageKey), bucket, now, expiresAt, data, bucket, now, SHARE_LIMIT)
+  ]);
+  if (!inserted.meta.changes) fail(429, '此网络的有效分享已达上限，请先撤销不再使用的链接');
+  return json({viewKey, manageKey, updatedAt: now, expiresAt}, 201);
+}
+
 async function handleApi(request, env, path) {
   try {
+    if (path.length === 1 && path[0] === 'shares') {
+      return await shareRequest(request, env.DB);
+    }
     if (path.length === 3 && path[0] === 'rules' && path[1] === 'spells') {
       return await spellDescription(request, env.RULES_DB, path[2]);
     }

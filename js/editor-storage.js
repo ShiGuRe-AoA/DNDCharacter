@@ -1,12 +1,15 @@
 'use strict';
 
 (async () => {
+  // Public snapshots must never load or autosave a viewer's own card.
+  if (document.documentElement.classList.contains('view-only')) return;
   const parameters = new URLSearchParams(location.search);
   const mode = parameters.get('mode');
   const id = parameters.get('id');
   const isCloud = parameters.get('storage') === 'cloud';
   const listUrl = 'characters.html' + (isCloud ? '?storage=cloud' : '');
   let repository = CharacterDB;
+  let accountId = null;
   const sheet = document.querySelector('.sheet');
   const toolbar = document.querySelector('.toolbar');
   const back = document.createElement('button');
@@ -16,6 +19,7 @@
   toolbar.prepend(back);
   if (!id && mode !== 'new' && mode !== 'import') {
     back.onclick = () => location.assign(listUrl);
+    if (typeof CharacterShares !== 'undefined') CharacterShares.setup(ensureSheetId());
     return;
   }
 
@@ -27,6 +31,7 @@
         location.replace('account.html');
         return;
       }
+      accountId = user.id;
       repository = Cloud.cards(user);
       window.addEventListener('pageshow', event => {
         if (event.persisted) location.reload();
@@ -88,6 +93,7 @@
     sheet.inert = toolbar.inert = false;
   }
 
+  if (typeof CharacterShares !== 'undefined') CharacterShares.setup(storageId, accountId);
   const schedule = () => {
     dirty = true;
     clearTimeout(timer);
