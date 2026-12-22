@@ -1,3 +1,5 @@
+import { libraryRequest } from './rules-api.mjs';
+
 const COOKIE = '__Host-dnd_session';
 const SESSION_AGE = 7 * 24 * 60 * 60;
 const MAX_CARD_BYTES = 1_800_000;
@@ -308,6 +310,9 @@ async function shareRequest(request, db) {
 
 async function handleApi(request, env, path) {
   try {
+    if(path[0]==='rules'&&['pack','read','features'].includes(path[1])){
+      return await libraryRequest(request,env.RULES_DB,path.slice(1));
+    }
     if (path.length === 1 && path[0] === 'shares') {
       return await shareRequest(request, env.DB);
     }

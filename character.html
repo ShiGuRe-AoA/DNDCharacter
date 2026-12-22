@@ -796,9 +796,31 @@ function fillSpellForm(data,level){
 
 async function pickRuleSpell(data){
   clearSpellMatches();
+  if(data.lookupId){
+    const provider=localRuleLibrary;
+    const token=spellDetailRequest=new AbortController();
+    spellConfirm.disabled=true;
+    spellLookupStatus.textContent='正在读取法术正文…';
+    try{
+      const entry=await provider.read(provider.ids.get(data.lookupId));
+      if(spellDetailRequest===token&&localRuleLibrary===provider&&spellDialog.open){
+        await pickRuleSpell(RuleLibrary.spell(entry));
+      }
+    }catch{
+      if(spellDetailRequest===token)spellLookupStatus.textContent='法术读取失败，请重新选择或手填。';
+    }finally{
+      if(spellDetailRequest===token){spellConfirm.disabled=false;spellDetailRequest=null}
+    }
+    return;
+  }
   fillSpellForm(data,data.level);
   spellRuleRef={id:data.id,ruleset:data.ruleset,source:data.source,sourceType:data.sourceType};
   spellControls.spellName._richEditor.focus();
+  if(data.local){
+    spellLookupStatus.textContent='已从本地规则书填入 '+data.name+' 的描述';
+    spellConfirm.disabled=false;
+    return;
+  }
   const request=new AbortController();
   spellDetailRequest=request;
   spellConfirm.disabled=true;
@@ -853,7 +875,13 @@ function queueSpellLookup(event){
   spellRuleRef=null;
   clearSpellMatches();
   const query=spellControls.spellName.value.trim();
-  if(event.isComposing||!query||query.length>80||!/^https?:$/.test(location.protocol))return;
+  if(event.isComposing||!query||query.length>80)return;
+  if(localRuleLibrary){
+    renderSpellMatches(localRuleLibrary.spells(query));
+    return;
+  }
+  if(window.resourceSelection)return;
+  if(!/^https?:$/.test(location.protocol))return;
   lookupTimer=setTimeout(async()=>{
     const request=new AbortController();
     lookupRequest=request;
@@ -1893,6 +1921,8 @@ function characterCollectData({share=false}={}){
   });
   result.identity.classText=legacyClassText();
   result.identity.subclassId=selectedSubclassId;
+  result.identity.resourcePacks=[...resourcePacks];
+  if(localClassKey||__characterImportedBase?.identity?.localClassKey)result.identity.localClassKey=localClassKey;
   result.spellbook.spells=collectSpells();
   document.querySelectorAll('[data-ability-row]').forEach(row=>{
     const key=row.dataset.key,rank=Number(row.querySelector('.prof')?.dataset.rank??0);
@@ -2387,6 +2417,9 @@ let classSyncVersion=0;
 let classSyncTimer;
 let selectedSubclassId='';
 let catalogActive=false;
+let localRuleLibrary=null;
+let localClassKey='';
+let resourcePacks=['2024'];
 
 function catalogKey(text){
   return String(text??'').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,'');
@@ -2395,6 +2428,7 @@ function classEntry(){
   const key=catalogKey(classInput.value);
   if(!key)return null;
   const aliases={邪术师:'warlock',契术师:'warlock',巫师:'wizard',人工造物师:'artificer',圣骑士:'paladin'};
+  if(localRuleLibrary)return localRuleLibrary.resolveClass(key,aliases[key],localClassKey,selectedSubclassId);
   return classCatalog.find(item=>item.id===aliases[key]||[item.name,item.english_name].some(name=>catalogKey(name)===key));
 }
 function characterLevel(){
@@ -2408,6 +2442,9 @@ function legacyClassText(){
   return [name,level?level+'级':''].filter(Boolean).join(' ');
 }
 function restoreClassIdentity(identity={},formattedText={}){
+  localClassKey=typeof identity.localClassKey==='string'?identity.localClassKey:'';
+  resourcePacks=Array.isArray(identity.resourcePacks)?['2014','2024','third'].filter(p=>identity.resourcePacks.includes(p)):['2024'];
+  window.resourceSelection?.restore();
   selectedSubclassId=identity.subclassId||'';
   if(identity.className!==undefined){
     for(const [input,key] of [[classInput,'className'],[levelInput,'level'],[subclassInput,'subclassName']]){
@@ -2428,6 +2465,7 @@ function restoreClassIdentity(identity={},formattedText={}){
   restoreRichEditor(subclassInput);
 }
 async function fetchClassCatalog(id=''){
+  if(localRuleLibrary)return localRuleLibrary.catalog(id);
   const response=await fetch('/api/rules/classes'+(id?'?class='+encodeURIComponent(id):''));
   if(!response.ok)throw new Error('职业规则库暂不可用');
   return response.json();
@@ -2485,14 +2523,23 @@ function syncCatalogFeatures(features,level){
     createFeatureEntry('classFeatures',{ruleFeature:feature.id,name:feature.name,maxUses,description:feature.description,open:false});
     changed=true;
   }
-  for(const card of existing.values()){card.remove();changed=true}
+  for(const card of existing.values()){
+    if(localRuleLibrary&&!localRuleLibrary.hasFeature(card.dataset.ruleFeature))continue;
+    if(localRuleLibrary&&localRuleLibrary.keepFeature(card)){
+      delete card.dataset.ruleFeature;
+    }else card.remove();
+    changed=true;
+  }
   if(changed)scheduleStaticSave();
 }
 async function syncClassRules(){
   if(!catalogActive||document.querySelector('.sheet').inert)return;
+  // A card built with a local ruleset must not lose its features on a different device.
+  if(localClassKey&&!localRuleLibrary)return;
   const version=++classSyncVersion;
   const item=classEntry(),level=characterLevel();
   if(!item){
+    if(localRuleLibrary)return;
     if(selectedSubclassId){selectedSubclassId='';scheduleStaticSave()}
     syncCatalogFeatures([],level);
     subclassInput.closest('.field').querySelector('ul').hidden=true;
@@ -2504,10 +2551,14 @@ async function syncClassRules(){
     const key=catalogKey(subclassInput.value);
     const matches=data.subclasses.filter(sub=>[sub.name,sub.english_name].some(name=>key&&catalogKey(name)===key));
     const subclass=matches.find(sub=>sub.id===selectedSubclassId)||(matches.length===1?matches[0]:null);
-    const nextSubclassId=subclass?.id||'';
-    if(nextSubclassId!==selectedSubclassId){selectedSubclassId=nextSubclassId;scheduleStaticSave()}
-    syncCatalogFeatures([...data.features,...data.subclassFeatures.filter(feature=>feature.subclass_id===subclass?.id)]
-      .filter(feature=>level!==null&&feature.level<=level),level);
+    const unavailable=localRuleLibrary&&key&&selectedSubclassId&&!localRuleLibrary.hasSubclass(selectedSubclassId);
+    const nextSubclassId=unavailable?selectedSubclassId:subclass?.id||'';
+    if(!localRuleLibrary||level!==null){
+      if(localRuleLibrary)localClassKey=item.id;
+      if(nextSubclassId!==selectedSubclassId){selectedSubclassId=nextSubclassId;scheduleStaticSave()}
+      syncCatalogFeatures([...data.features,...data.subclassFeatures.filter(feature=>!unavailable&&feature.subclass_id===subclass?.id)]
+        .filter(feature=>level!==null&&feature.level<=level),level);
+    }
     if(document.activeElement===subclassInput._richEditor){
       catalogSuggestions(subclassInput,data.subclasses,sub=>{
         selectedSubclassId=sub.id;
@@ -2528,6 +2579,7 @@ function scheduleClassRules(){
 function enableClassCatalog(){
   if(!/^https?:$/.test(location.protocol))return;
   fetchClassCatalog().then(data=>{
+    if(localRuleLibrary)return;
     classCatalog=data.classes;
     catalogActive=true;
     if(document.activeElement===classInput._richEditor)showClassSuggestions();
@@ -2536,7 +2588,10 @@ function enableClassCatalog(){
   }).catch(()=>{});
 }
 function showClassSuggestions(){
-  catalogSuggestions(classInput,classCatalog,item=>fillCatalogInput(classInput,item.name));
+  catalogSuggestions(classInput,classCatalog,item=>{
+    if(localRuleLibrary)localClassKey=item.id;
+    fillCatalogInput(classInput,item.name);
+  });
 }
 for(const input of [classInput,subclassInput]){
   const field=input.closest('.field'),list=field.querySelector('ul');
@@ -2553,8 +2608,10 @@ for(const input of [classInput,levelInput,subclassInput])input.addEventListener(
 
 updateDerived();
 markEmptySpells();
-if(!document.querySelector('#save-static')&&!document.documentElement.classList.contains('view-only'))enableClassCatalog();
+// The resource picker initializes the catalog after restoring the card's pack choices.
 </script>
+<link rel="stylesheet" href="css/rules-library.css">
+<script src="js/rules-library.js"></script>
 <script src="js/db.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/sharing.js"></script>
