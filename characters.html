@@ -3,20 +3,58 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c2821">
   <title>我的角色 · 冒险者角色卡</title>
   <link rel="stylesheet" href="css/site.css">
   <script src="js/cloud.js" defer></script>
   <script src="js/db.js" defer></script>
   <script src="js/characters.js" defer></script>
 </head>
-<body>
-  <main class="sheet">
-    <nav aria-label="网站导航"><a href="index.html">首页</a><a aria-current="page" href="characters.html">我的角色</a><a href="account.html">账号</a></nav>
-    <header class="hero">
-      <div><p class="eyebrow">D&D · FIFTH EDITION</p><h1>我的角色</h1><p class="hero-note">管理本机和账号中的角色卡。</p></div>
-      <div class="dragon" aria-hidden="true">🐉</div>
+<body class="inner-page characters-page">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0">
+    <defs>
+      <g id="bough" fill="currentColor">
+        <path d="M-4 19Q-24 15 -23 -6Q-26 -18 -20 -23Q-24 -14 -21 -7Q-22 -13 -15 -18Q-17 -9 -20 -7Q-20 -1 -17 2Q-18 -4 -14 -8Q-14 -1 -16 3Q-13 10 -5 15L-9 10Q-3 13 -4 19"/>
+        <path d="M-22 -3Q-30 -7 -30 -17Q-26 -14 -22 -3M-20 6Q-28 3 -31 -5Q-24 -2 -20 6M-14 13Q-23 11 -27 6Q-19 6 -14 13M-7 18Q-15 20 -20 15Q-13 14 -7 18"/>
+      </g>
+      <symbol id="crest" viewBox="0 0 64 52">
+        <g transform="translate(32,26)">
+          <use href="#bough"/><use href="#bough" transform="scale(-1 1)"/>
+          <path d="M0 -16L13 -8V7L0 15L-13 7V-8ZM0 -16L-8 4H8ZM-13 -8L0 -5L13 -8M-13 7L-8 4L0 15L8 4L13 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M0 -25L1 -22L4 -21L1 -20L0 -17L-1 -20L-4 -21L-1 -22ZM0 17L2.5 20L0 24L-2.5 20Z" fill="currentColor"/>
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+
+  <header class="masthead">
+    <nav aria-label="网站导航" class="wrap">
+      <a href="index.html" class="brand" aria-label="冒险者角色卡首页">
+        <svg aria-hidden="true" viewBox="0 0 64 52"><use href="#crest"/></svg>
+        <span>D<i>&amp;</i>D</span>
+      </a>
+      <div class="pages">
+        <a href="index.html">首页</a>
+        <a aria-current="page" href="characters.html">我的角色</a>
+        <a href="rules.html">规则书</a>
+      </div>
+      <a class="account" href="account.html">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round">
+          <circle cx="12" cy="7.5" r="4.2"/><path d="M4 21v-1a8.4 6.3 0 0 1 16 0v1"/>
+        </svg>
+        <span>账号</span>
+      </a>
+    </nav>
+  </header>
+  <main>
+    <header class="page-banner">
+      <div class="wrap">
+        <p class="edition">D&amp;D · FIFTH EDITION</p>
+        <h1>我的角色</h1>
+        <p class="note">管理本机和账号中的角色卡。</p>
+      </div>
     </header>
-    <section class="content" aria-label="角色存档">
+    <section class="wrap page-content" aria-label="角色存档">
       <div class="actions storage-tabs" aria-label="存档位置">
         <a id="local-tab" class="button" href="characters.html">本机角色</a>
         <a id="cloud-tab" class="button" href="characters.html?storage=cloud">云端角色</a>
