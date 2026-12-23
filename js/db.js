@@ -28,13 +28,22 @@ const CharacterDB = (() => {
     get: id => transaction('readonly', store => store.get(id)),
     getAll: () => transaction('readonly', store => store.getAll()),
     create: data => transaction('readwrite', store => store.add(data)),
-    update: data => transaction('readwrite', store => {
-      const request = store.getKey(data.sheetId);
-      request.onsuccess = () => {
-        if (request.result === undefined) store.transaction.abort();
-        else store.put(data);
-      };
-    }),
+    async update(data, expected) {
+      let conflict=false;
+      await transaction('readwrite', store => {
+        // Compare and write in one IndexedDB transaction, including across tabs.
+        const request = store.get(data.sheetId);
+        request.onsuccess = () => {
+          const current=request.result;
+          if(!current || (expected!==undefined && (current.exportedAt||'')!==expected)){
+            conflict=true;
+            return;
+          }
+          store.put(data);
+        };
+      });
+      if(conflict)throw Error('该角色已被修改或删除，请重新载入。');
+    },
     delete: id => transaction('readwrite', store => store.delete(id))
   };
 })();

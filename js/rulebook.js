@@ -91,7 +91,7 @@ if(typeof document!=='undefined')(() => {
   const $=id=>document.getElementById(id);
   const query=$('query'),filterButton=$('open-filters'),kind=$('kind'),full=$('full'),reader=$('reader'),list=$('results'),entry=$('entry');
   const packInputs=[...document.querySelectorAll('#packs input')];
-  const mobile=matchMedia('(max-width:720px)'),compact=matchMedia('(max-width:480px)');
+  const mobile=matchMedia('(max-width:720px)'),compact=matchMedia('(max-width:660px)');
   const packs=new Map(),bodies=new Map(),categories=new Map();
   const key='dnd.rulebook.saved.v1';
   let saved=new Set(),filters=state(location.hash),lib,available=[],active,shown=0,matched=[],counts,fullHits;
@@ -139,6 +139,7 @@ if(typeof document!=='undefined')(() => {
     $('save').querySelector('span').textContent=on?'已收藏':'收藏';
     $('saved-count').textContent=count(saved.size);
   }
+  const marks=RuleMarks.setup(getPack,notify);
   function reset(){
     filters=state('');syncControls();load();
   }
@@ -221,7 +222,10 @@ if(typeof document!=='undefined')(() => {
       line.append(name,node('span',filters.kind?version:labels.get(r.kind),'type'));
       el.append(line,node('small',subline(r,true)));
       if(active===r)el.setAttribute('aria-current','true');
-      list.append(el);
+      if(RuleImport.eligible(r.kind)){
+        const row=node('div',null,'mark-row');
+        row.append(el,marks.button(r));list.append(row);
+      }else list.append(el);
     }
     if(shown<matched.length){
       const more=button('显示更多 · 还有 '+count(matched.length-shown)+' 条',batch,'more');
@@ -475,6 +479,7 @@ if(typeof document!=='undefined')(() => {
     active=r;entry.replaceChildren();reader.scrollTop=0;
     for(const el of list.querySelectorAll('a'))el.setAttribute('aria-current',String(el.dataset.id===r?.id));
     $('reading-tools').hidden=!r;
+    marks.detail(r);
     if(!r||!open)closeReader();
     if(!r){
       message(entry,'选择一个词条即可在这里阅读。');
@@ -565,7 +570,7 @@ if(typeof document!=='undefined')(() => {
     setURL();load();
   };
   document.addEventListener('keydown',e=>{
-    if(document.getElementById('filter-dialog')?.open)return;
+    if(document.querySelector('dialog[open]'))return;
     if(e.key==='Escape'&&document.body.classList.contains('reading')){back();return}
     if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!document.body.classList.contains('reading')&&!e.target.matches('input,select,textarea')){
       e.preventDefault();query.focus();query.select();
@@ -583,7 +588,7 @@ if(typeof document!=='undefined')(() => {
     if(event.key===key||event.key===null){loadSaved();if(lib)render()}
   });
   function layout(){
-    (compact.matches?document.querySelector('.query-options'):document.querySelector('.book-controls')).append($('saved'));
+    (compact.matches?document.querySelector('.query-options'):document.querySelector('.book-controls')).append($('library-actions'));
     if(!mobile.matches)closeReader();
     if(lib)show(active,!!filters.entry);
   }

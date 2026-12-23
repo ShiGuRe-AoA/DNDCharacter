@@ -8,8 +8,13 @@
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/rulebook.css">
   <link rel="stylesheet" href="css/rule-filters.css">
+  <link rel="stylesheet" href="css/rule-marks.css">
+  <script src="js/db.js" defer></script>
+  <script src="js/cloud.js" defer></script>
+  <script src="js/rule-import.js" defer></script>
   <script src="js/rule-filters.js" defer></script>
   <script src="js/rules-library.js" defer></script>
+  <script src="js/rule-marks.js" defer></script>
   <script src="js/rulebook.js" defer></script>
 </head>
 <body class="inner-page rules-page">
@@ -90,10 +95,13 @@
           </button>
           <button id="reset" type="button">重置</button>
         </div>
+        <div id="library-actions">
         <button id="saved" type="button" aria-pressed="false" title="查看此浏览器上收藏的词条">
           <svg class="icon" aria-hidden="true"><use href="#bookmark-icon"/></svg>
           我的收藏 <span id="saved-count">0</span>
         </button>
+        <button id="marked" type="button" aria-haspopup="dialog" title="查看标记并添加到指定角色卡">已标记 <span id="marked-count">0</span></button>
+        </div>
       </div>
       <noscript>请启用 JavaScript 以载入规则书。</noscript>
       <div id="notice" role="alert" hidden></div>
@@ -113,8 +121,9 @@
           <div id="reading-tools" hidden>
             <button type="button" id="back"><svg class="icon" aria-hidden="true"><use href="#back-icon"/></svg><span>返回列表</span></button>
             <span id="type-badge"></span>
+            <button type="button" id="mark" aria-pressed="false" hidden>＋ 标记</button>
             <button type="button" id="save" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#bookmark-icon"/></svg><span>收藏</span></button>
-            <button type="button" id="copy"><svg class="icon" aria-hidden="true"><use href="#link-icon"/></svg>复制链接</button>
+            <button type="button" id="copy" aria-label="复制链接"><svg class="icon" aria-hidden="true"><use href="#link-icon"/></svg><span>复制链接</span></button>
           </div>
           <div id="entry"></div>
         </article>

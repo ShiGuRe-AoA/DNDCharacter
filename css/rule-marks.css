@@ -1,0 +1,84 @@
+#library-actions{display:flex;align-items:center;gap:.6rem;margin-left:auto}
+#library-actions button{white-space:nowrap}
+#marked{border:1px solid #79967a;border-radius:6px;padding:.39rem .77rem;color:#19492e;background:#fffef6;gap:.45rem}
+#marked.has-marks,#marked:hover{color:#fff9de;background:#24563d;border-color:#24563d}
+#marked-count{font-size:.8rem;min-width:1.2rem;text-align:center;border-radius:4px;background:#e8efde;color:#224531}
+#marked.has-marks #marked-count{background:#ffdea0}
+#reading-tools #mark{margin-left:auto}
+#reading-tools #mark:not([hidden])+#save{margin-left:0}
+#reading-tools #mark[aria-pressed=true]{font-weight:600;color:#8a551b}
+#results .mark-row{position:relative}
+#results .mark-row>a{padding-right:2.95rem}
+#results .mark-toggle{display:grid;place-items:center;position:absolute;right:.45rem;top:50%;transform:translateY(-50%);border:1px solid #ccd7c5;color:#326044;background:#fffef8;border-radius:50%;width:32px;height:32px;font:18px/1 system-ui}
+#results .mark-toggle[aria-pressed=true],#results .mark-toggle:hover{background:#25583e;color:#fff9d6;border-color:#25583e}
+body:has(#marks-dialog[open]){overflow:hidden}
+#marks-dialog{width:min(580px,94vw);max-width:none;max-height:90dvh;position:fixed;inset:0;margin:auto;border:1px solid #b4be9f;border-radius:15px;background:#fffef7;color:#1f422e;box-shadow:0 20px 70px #07191050;overflow:hidden;font:15px/1.55 var(--body,system-ui);padding:0}
+#marks-dialog[open]{display:flex;flex-direction:column}
+#marks-dialog::backdrop{background:#09251ead;backdrop-filter:blur(3px)}
+#marks-dialog [hidden]{display:none!important}
+#marks-dialog :is(h2,h3,p){margin:0}
+#marks-dialog button,#marks-dialog a{font:inherit;background:none;border:0;cursor:pointer;color:#23583f;text-underline-offset:3px}
+#marks-dialog button{padding:6px 9px;flex:none}
+#marks-dialog :disabled{opacity:.55;cursor:default}
+#marks-dialog :focus-visible{outline:2px solid #a57225;outline-offset:2px}
+#marks-dialog :is(.marks-head,.marks-actions,.marks-bar,.marked-entry){display:flex;gap:.65rem;align-items:center;justify-content:space-between}
+#marks-dialog .marks-head{padding:14px 22px;color:#fff4d4;background:linear-gradient(115deg,#10372c,#285840);border-bottom:2px solid #bd9b54}
+#marks-dialog h2{font:700 1.4rem/1.4 var(--serif,serif);letter-spacing:.06em}
+#marks-dialog .marks-head button{color:inherit;font:24px/1 system-ui}
+#marks-dialog .marks-scroll{padding:12px 22px 18px;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+#marks-dialog .marks-bar button,#marks-dialog .marked-entry button{font-size:.85rem;text-decoration:underline;text-underline-offset:4px}
+#mark-list{max-height:32dvh;overflow:auto;background:#f2f4e9;border-radius:9px;padding:2px 14px;margin-top:7px}
+#mark-list p{padding:15px 0}
+#marks-dialog .marked-entry{padding:10px 0}
+#marks-dialog .marked-entry+.marked-entry{border-top:1px solid #d8e0ce}
+#marks-dialog small{display:block;margin-top:2px;color:#566a55;font-size:.82rem}
+#marks-dialog #mark-clear{color:#934225}
+#mark-target{margin-top:18px}
+#marks-dialog h3{font-size:1rem}
+#marks-dialog .mark-selects{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:8px;margin:9px 0}
+#marks-dialog select{min-width:0;font:inherit;color:inherit;padding:9px 6px;border-radius:6px;border:1px solid #a3b195;background:white}
+#mark-note,#mark-preview,#mark-status,#mark-consent{font-size:.86rem;line-height:1.7}
+#mark-note{color:#526653}
+#mark-status:not(:empty){margin-top:10px;color:#87471c}
+#mark-preview:not(:empty){background:#f3f2e6;border-left:3px solid #77916a;margin:12px 0 0;padding:9px 12px}
+#mark-preview .mark-warning{color:#8c4417}
+#mark-consent{margin-top:10px}
+#marks-dialog .marks-actions{padding:13px 22px;border-top:1px solid #d3d9c8;background:#f6f6ec;justify-content:flex-end}
+#marks-dialog #mark-apply,#marks-dialog #mark-link{color:#fffef6;font-weight:600;background:#22573b;border-radius:7px;padding:9px 16px;max-width:78%;overflow-wrap:anywhere;text-decoration:none}
+@media(max-width:1150px){
+  #packs,.book-controls{gap:.6rem}
+  #library-actions{gap:.4rem}
+  #library-actions #saved,#marked{padding-inline:.5rem}
+  #reading-tools{gap:.62rem}
+}
+@media(max-width:1030px){
+  .book-controls{display:grid;grid-template-columns:1fr auto;padding:.7rem 0}
+  .scope{border:none;padding:0;grid-row:2;grid-column:1/-1}
+  #kind{flex:1;max-width:none}
+  .book-controls #packs legend{display:none}
+  #library-actions{font-size:.84rem}
+}
+@media(max-width:660px){
+  #library-actions{margin:0 0 0 auto;font-size:.8rem}
+  #library-actions #saved,#marked{padding:.3rem .45rem;gap:.3rem}
+  #library-actions #saved{border:0;color:#fff3c1;background:#103b30}
+  #saved-count{background:transparent}
+  #library-actions #saved[aria-pressed=true]{background:#296548}
+  #library-actions #marked{border-color:#b8c3a3}
+  #query-help{display:none}
+  #marks-dialog .marks-head,#marks-dialog .marks-actions{padding:12px 15px}
+  #marks-dialog .marks-scroll{padding:10px 14px 14px}
+  #marks-dialog .mark-selects{grid-template-columns:1fr}
+}
+@media(max-width:480px){
+  .book-controls{display:flex}
+  #reading-tools{font-size:.82rem;gap:.7rem}
+  #reading-tools #copy span{display:none}
+  #reading-tools #copy{padding:0 .35rem}
+  #reading-tools #copy .icon{width:1.25rem;height:1.25rem}
+}
+@media(max-width:360px){
+  #library-actions #saved .icon{display:none}
+  #library-actions{gap:.25rem}
+  #library-actions #saved,#marked{font-size:.75rem;padding:.25rem .32rem}
+}

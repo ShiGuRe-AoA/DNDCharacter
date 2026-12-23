@@ -127,12 +127,16 @@ async function characterRequest(db, request, user, id) {
         ON CONFLICT(owner_id, sheet_id) DO NOTHING
       `).bind(user.id, data.sheetId, data.exportedAt, serialized).run();
       if (!result.meta.changes) fail(409, '该角色卡已存在');
-      return json({ ok: true }, 201);
+      return json({ ok: true, exportedAt:data.exportedAt }, 201);
     }
-    const result = await db.prepare('UPDATE characters SET updated_at = ?, data = ? WHERE owner_id = ? AND sheet_id = ?')
-      .bind(data.exportedAt, serialized, user.id, id).run();
+    const expected=request.headers.get('X-DND-Revision');
+    const params=[data.exportedAt,serialized,user.id,id];
+    if(expected!==null)params.push(expected);
+    const result = await db.prepare('UPDATE characters SET updated_at = ?, data = ? WHERE owner_id = ? AND sheet_id = ?'+
+      (expected===null?'':' AND updated_at = ?')).bind(...params).run();
+    if (!result.meta.changes&&expected!==null) fail(409,'该角色已被修改或删除，请重新载入。');
     if (!result.meta.changes) fail(404, '找不到角色卡');
-    return json({ ok: true });
+    return json({ ok: true, exportedAt:data.exportedAt });
   }
   fail(405, '此操作不受支持');
 }
@@ -246,7 +250,7 @@ function snapshotJSON(data) {
       !/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/i.test(data.portrait))) {
     fail(400, '请重新上传角色立绘后再分享');
   }
-  const groups = [data.summons, ...['race', 'classFeatures', 'other'].map(k => data.featureEntries?.[k]),
+  const groups = [data.summons, data.resources?.items, ...['race', 'classFeatures', 'other'].map(k => data.featureEntries?.[k]),
     ...Array.from({length: 10}, (_, level) => data.spellbook?.spells?.[level])];
   if (groups.some(g => g != null && (!Array.isArray(g) || g.length > 500 ||
       g.some(item => !item || typeof item !== 'object' || Array.isArray(item))))) {

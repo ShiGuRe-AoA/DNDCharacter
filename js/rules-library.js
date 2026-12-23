@@ -463,11 +463,11 @@ if(typeof document!=='undefined'&&document.querySelector('#core .identity')&&!do
         }
       }
       if(['feat','option','gift','lore','feature','subfeature','species','background'].includes(r.kind)){
-        const cat=r.kind==='species'?'race':['feature','subfeature'].includes(r.kind)?'classFeatures':'other';
+        const cat=RuleImport.group(r.kind);
         button('加入'+({race:'种族特质',classFeatures:'职业特性',other:'其他特性'})[cat],()=>{
           const exists=[...document.querySelectorAll('#feature-list-'+cat+' [data-feature-field=name]')].some(el=>el.value===r.zh);
           if(exists&&!confirm('已有同名条目，仍要新增一条吗？'))return;
-          createFeatureEntry(cat,{name:r.zh,description:r.body,maxUses:f.使用次数||'',open:false});
+          createFeatureEntry(cat,RuleImport.feature(r,characterLevel()));
           done('已添加 '+r.zh);
         });
         if(r.kind==='species'||r.kind==='background'){
@@ -482,11 +482,8 @@ if(typeof document!=='undefined'&&document.querySelector('#core .identity')&&!do
       if(r.kind==='monster')button('添加为召唤物',()=>{createSummonCard(RuleLibrary.summon(r));done('已添加 '+r.zh)});
       if(['item','weapon','armor'].includes(r.kind)){
         button('加入背包',()=>{
-          const ctl=field('resources.equipment');
-          const line=[r.zh,f.稀有度,f.伤害,f['护甲等级（AC）'],f.词条,f.同调==='是'?'需同调':'',f.重量].filter(Boolean).join(' · ');
-          const existing=ctl.dataset.richHtml??plainTextToRichHTML(ctl.value);
-          restoreRichEditor(ctl,(ctl.value.trim()?existing+'<br>':'')+plainTextToRichHTML(line));
-          done('已追加到背包');
+          createInventoryEntry(RuleImport.item(r));
+          done('已加入背包物品');
         });
         if(r.kind==='weapon')button('填入空白攻击栏',()=>{
           const tr=[...document.querySelectorAll('[data-attack-row]')].find(row=>[...row.querySelectorAll('input')].every(x=>!x.value.trim()));
@@ -525,6 +522,17 @@ if(typeof document!=='undefined'&&document.querySelector('#core .identity')&&!do
       }
       const bar=make('div','','rl-actions');actions(r,bar);panel.append(bar);
       if(lib.remote){
+        if(RuleImport.eligible(r.kind)){
+          const mark=make('button');
+          const refreshMark=()=>{
+            const marked=RuleImport.marks().has(r.id);
+            mark.textContent=marked?'✓ 已标记':'＋ 标记';
+            mark.setAttribute('aria-pressed',String(marked));
+          };
+          mark.onclick=()=>{RuleImport.toggle(r.id);refreshMark()};
+          mark.id='rl-mark';mark.refreshMark=refreshMark;
+          refreshMark();bar.append(mark);
+        }
         const link=make('a','在规则书中打开 ↗');
         link.href='rules.html#'+new URLSearchParams({packs:resourcePacks.join(','),entry:r.id});
         link.target='_blank';link.rel='noopener noreferrer';
@@ -592,6 +600,17 @@ if(typeof document!=='undefined'&&document.querySelector('#core .identity')&&!do
       full.checked=false;if(render)refresh();
     }
     $('reset').onclick=reset;
+    const marked=make('button');marked.id='rl-marked';
+    function refreshMarks(){
+      marked.textContent='已标记 '+RuleImport.marks().size+' ↗';
+      $('mark')?.refreshMark();
+    }
+    marked.title='在规则书中选择角色并批量添加';
+    marked.onclick=()=>window.open('rules.html?marks=1','_blank','noopener,noreferrer');
+    $('current').before(marked);
+    window.addEventListener('rule-marks-changed',refreshMarks);
+    window.addEventListener('storage',e=>{if(e.key===RuleImport.key||!e.key)refreshMarks()});
+    refreshMarks();
     $('current').onclick=()=>{
       const c=classEntry();if(!c)return;
       reset(false);kind.value='class';query.value=c.name;where={edition:[c.ruleset]};refresh();

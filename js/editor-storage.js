@@ -46,6 +46,7 @@
   }
 
   let saved = Boolean(id);
+  let revision;
   const storageId = id || ensureSheetId();
   let timer;
   let dirty = false;
@@ -60,12 +61,14 @@
     dirty = false;
     pending++;
     queue = queue.catch(() => {}).then(async () => {
-      if (saved) await repository.update(data);
+      let result;
+      if (saved) result=await repository.update(data,revision);
       else {
-        await repository.create(data);
+        result=await repository.create(data);
         saved = true;
         history.replaceState(null, '', 'character.html?id=' + encodeURIComponent(storageId) + (isCloud ? '&storage=cloud' : ''));
       }
+      revision=result?.exportedAt||data.exportedAt;
     }).catch(error => {
       dirty = true;
       throw error;
@@ -75,7 +78,7 @@
 
   function reportError(error) {
     console.error(error);
-    toast(isCloud ? error.message : '本地存档失败，请重试或导出 JSON 备份');
+    toast(error.message?.includes('重新载入')?'其他页面已更新这张卡，请先导出当前编辑再重新载入。':isCloud ? error.message : '本地存档失败，请重试或导出 JSON 备份');
   }
 
   if (id) {
@@ -83,6 +86,7 @@
     try {
       const data = await repository.get(id);
       if (!data) throw new Error('找不到该角色');
+      revision=data.exportedAt||'';
       characterApplyData(data);
     } catch (error) {
       toolbar.inert = false;
@@ -94,6 +98,14 @@
   }
 
   if (typeof CharacterShares !== 'undefined') CharacterShares.setup(storageId, accountId);
+  if(typeof BroadcastChannel!=='undefined'){
+    const updates=new BroadcastChannel('dnd-rule-import');
+    updates.onmessage=({data})=>{
+      if(data?.id!==storageId||data.accountId!==accountId)return;
+      if(dirty||pending)toast('此角色刚导入了规则条目。请先导出当前编辑再重新载入。');
+      else location.reload();
+    };
+  }
   const schedule = () => {
     dirty = true;
     clearTimeout(timer);

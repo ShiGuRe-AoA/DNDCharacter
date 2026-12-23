@@ -599,6 +599,26 @@ h1,h2,h3,h4,p { margin:0 }
   *,*::after,*::before { transition:none !important }
 }
 
+  .pack-items { margin-top:1rem; min-width:0 }
+  .pack-items-top { display:flex; align-items:center; gap:.75rem; margin-bottom:.7rem }
+  .pack-items-top .panel-title { margin:0; flex:1 }
+  #item-total { color:var(--muted); font:normal .82rem/1.5 system-ui,sans-serif }
+  #item-list:empty::before { content:"暂无物品条目。零散物品也可以记在背包速记里。"; font-size:.88rem; color:var(--muted); padding:.45rem 0 }
+  .pack-items .inventory-entry summary { display:flex; align-items:center; min-height:2.75rem }
+  .inventory-entry .feature-entry-name { flex:1; width:auto; max-width:none; overflow-wrap:anywhere }
+  .inventory-entry .item-meta { color:#44624b; font-size:.84rem; text-align:right }
+  .inventory-entry .item-qty { font-weight:600; font-variant-numeric:tabular-nums; min-width:3rem; text-align:right }
+  .inventory-fields { display:grid;grid-template-columns:minmax(0,1fr) 8.5rem 5.8rem;gap:.8rem }
+  .inventory-fields select,.inventory-fields input[type=number] { width:100%; min-width:0; padding:.42rem .5rem; border:1px solid #a5b5a1; border-radius:6px; background:#fffef6; font:inherit; color:inherit }
+  .inventory-entry .item-source { font-size:.8rem; color:#536450; margin-right:auto; overflow-wrap:anywhere }
+  .inventory-entry .feature-entry-actions { align-items:center;gap:.5rem }
+  .pack-items .feature-category-footer { margin-top:.65rem }
+  @media(max-width:600px){
+    .inventory-fields { grid-template-columns:1fr 6rem;gap:.5rem }
+    .inventory-fields .field:first-child { grid-column:1/-1 }
+    .inventory-entry .item-meta { font-size:.76rem }
+    .inventory-entry .item-qty { min-width:2rem }
+  }
 </style>
 <meta name="referrer" content="same-origin">
 <link rel="stylesheet" href="css/share.css" id="share-styles">
@@ -677,7 +697,12 @@ if(new URLSearchParams(location.search).has("view")){
   </div>
   <div class="summon-list" id="summon-list" aria-live="polite"></div>
 </div>
-<div class="grid inventory" style="margin-top:1rem"><div class="panel field"><h3 class="panel-title">熟练与语言</h3><textarea data-field="resources.languagesAndProficiencies"></textarea></div><div class="panel field"><h3 class="panel-title">装备与背包</h3><textarea data-field="resources.equipment"></textarea></div><div class="panel"><h3 class="panel-title">金钱</h3><div class="coins"><div class="coin"><label>CP</label><input data-field="resources.currency.cp"></div><div class="coin"><label>SP</label><input data-field="resources.currency.sp"></div><div class="coin"><label>EP</label><input data-field="resources.currency.ep"></div><div class="coin"><label>GP</label><input data-field="resources.currency.gp"></div><div class="coin"><label>PP</label><input data-field="resources.currency.pp"></div><div class="coin"><label>负重</label><input data-field="resources.encumbrance"></div></div></div></div>
+<div class="grid inventory" style="margin-top:1rem"><div class="panel field"><h3 class="panel-title">熟练与语言</h3><textarea data-field="resources.languagesAndProficiencies"></textarea></div><div class="panel field"><h3 class="panel-title">背包速记</h3><textarea data-field="resources.equipment" placeholder="自由记录物品、战利品或临时借用的装备"></textarea></div><div class="panel"><h3 class="panel-title">金钱</h3><div class="coins"><div class="coin"><label>CP</label><input data-field="resources.currency.cp"></div><div class="coin"><label>SP</label><input data-field="resources.currency.sp"></div><div class="coin"><label>EP</label><input data-field="resources.currency.ep"></div><div class="coin"><label>GP</label><input data-field="resources.currency.gp"></div><div class="coin"><label>PP</label><input data-field="resources.currency.pp"></div><div class="coin"><label>负重</label><input data-field="resources.encumbrance"></div></div></div></div>
+<section class="panel pack-items" aria-labelledby="item-heading">
+  <div class="pack-items-top"><h3 class="panel-title" id="item-heading">背包物品</h3><span id="item-total" aria-live="polite"></span></div>
+  <div class="feature-entry-list" id="item-list"></div>
+  <div class="feature-category-footer"><button type="button" id="add-item" class="feature-add">＋ 添加物品</button></div>
+</section>
 </section>
 
 <section class="chapter" id="profile"><div class="chapter-head"><span class="mark" aria-hidden="true"></span><h2>人物档案</h2></div><p class="subtitle">离开数字与骰声，记录这个角色如何被人看见，又为何踏上冒险。</p>
@@ -1584,6 +1609,76 @@ function restoreSummons(items=[]){
   (Array.isArray(items)?items:[]).forEach(createSummonCard);
 }
 
+const inventoryList=document.getElementById('item-list');
+function updateInventory(){
+  let total=0;
+  for(const card of inventoryList.children){
+    const amount=card.querySelector('[data-item-field=quantity]').value;
+    const name=card.querySelector('[data-item-field=name]').value.trim();
+    card.querySelector('.feature-entry-name').textContent=name||'未命名物品';
+    card.querySelector('.item-meta').textContent=card.querySelector('select').value;
+    card.querySelector('.item-qty').textContent='× '+(amount||'0');
+    total+=Number(amount)||0;
+  }
+  document.getElementById('item-total').textContent=inventoryList.childElementCount+' 项 · '+total+' 件';
+}
+function createInventoryEntry(item={},refresh=true){
+  const card=document.createElement('details');
+  card.className='feature-entry inventory-entry';
+  card.open=item.open!==false;
+  if(typeof item.ruleId==='string')card.dataset.ruleId=item.ruleId;
+  card.innerHTML=`
+    <summary><span class="feature-entry-name"></span><span class="item-meta"></span><span class="item-qty"></span></summary>
+    <div class="feature-entry-body">
+      <div class="inventory-fields">
+        <div class="field"><label>物品名称</label><input type="text" data-save-skip data-item-field="name" placeholder="例如，治疗药水"></div>
+        <label class="field">分类<select data-item-field="kind" data-save-skip><option>普通物品</option><option>武器</option><option>护甲</option><option>魔法物品</option></select></label>
+        <label class="field">数量<input type="number" min="0" step="1" inputmode="numeric" data-item-field="quantity" data-save-skip></label>
+      </div>
+      <div class="field feature-entry-description"><label>描述与备注</label><textarea data-item-field="description" data-save-skip placeholder="记录属性、效果、重量或来历"></textarea></div>
+      <div class="feature-entry-actions"><span class="item-source"></span><button type="button" class="feature-delete">删除物品</button></div>
+    </div>`;
+  const name=card.querySelector('[data-item-field=name]'),quantity=card.querySelector('[data-item-field=quantity]');
+  const kind=card.querySelector('select'),description=card.querySelector('textarea');
+  name.value=String(item.name??'');description.value=String(item.description??'');
+  kind.value=item.kind||'普通物品';if(!kind.value)kind.selectedIndex=0;
+  quantity.value=String(Math.max(0,Math.floor(Number(item.quantity??1)||0)));
+  quantity.onchange=()=>{quantity.value=String(Math.max(0,Math.floor(Number(quantity.value)||0)));updateInventory()};
+  card.querySelector('.item-source').textContent=String(item.source||'');
+  card.querySelector('button').onclick=()=>{
+    if(!confirm('删除「'+(name.value.trim()||'未命名物品')+'」及其全部数量？'))return;
+    card.remove();updateInventory();scheduleStaticSave();
+  };
+  inventoryList.append(card);
+  for(const [control,html] of [[name,item.nameHTML],[description,item.richHTML]]){
+    attachRichEditor(control.parentElement);
+    if(typeof html==='string')restoreImportedRichEditor(control,control.value,html);
+  }
+  if(refresh)updateInventory();
+  return card;
+}
+function collectInventory(){
+  return [...inventoryList.children].map(card=>{
+    const name=card.querySelector('[data-item-field=name]'),description=card.querySelector('textarea');
+    return {name:name.value,nameHTML:name.dataset.richHtml,kind:card.querySelector('select').value,
+      quantity:Math.max(0,Math.floor(Number(card.querySelector('[data-item-field=quantity]').value)||0)),
+      description:description.value,richHTML:description.dataset.richHtml,open:card.open,
+      source:card.querySelector('.item-source').textContent,ruleId:card.dataset.ruleId};
+  });
+}
+function restoreInventory(items){
+  inventoryList.replaceChildren();
+  if(Array.isArray(items))for(const item of items)if(item&&typeof item==='object')createInventoryEntry(item,false);
+  updateInventory();
+}
+inventoryList.addEventListener('input',updateInventory);
+inventoryList.addEventListener('change',updateInventory);
+document.getElementById('add-item').onclick=()=>{
+  const card=createInventoryEntry();
+  card.querySelector('[data-item-field=name]')._richEditor.focus();scheduleStaticSave();
+};
+updateInventory();
+
 const featureCategoryDefs=[
   {key:'race',title:'种族特质',placeholder:'填写种族能力、触发条件与恢复方式'},
   {key:'classFeatures',title:'职业特性',placeholder:'填写职业与子职业能力、触发条件与规则'},
@@ -1646,6 +1741,7 @@ function createFeatureEntry(category,data={}){
   const details=document.createElement('details');
   details.className='feature-entry';
   details.dataset.featureCategory=category;
+  if(typeof data.ruleId==='string')details.dataset.ruleId=data.ruleId;
   if(data.ruleFeature)details.dataset.ruleFeature=data.ruleFeature;
   details.open=data.open!==false;
   details.innerHTML=`
@@ -1698,7 +1794,7 @@ function collectFeatureEntries(){
       const get=field=>card.querySelector(`[data-feature-field="${field}"]`)?.value??'';
       const description=card.querySelector('[data-feature-field="description"]');
       return {
-        ruleFeature:card.dataset.ruleFeature,
+        ruleFeature:card.dataset.ruleFeature,ruleId:card.dataset.ruleId,
         name:get('name'),
         nameHTML:card.querySelector('[data-feature-field=name]').dataset.richHtml,
         maxUses:get('maxUses'),
@@ -1900,7 +1996,7 @@ function characterCollectData({share=false}={}){
     exportedAt:new Date().toISOString(),sheetId:ensureSheetId(),
     identity:{},abilities:{},combat:{},proficiencies:{savingThrows:{},skills:{}},
     attacks:[],featureEntries:collectFeatureEntries(),
-    resources:{},profile:{},
+    resources:{items:collectInventory()},profile:{},
     spellbook:{casting:{},spells:{},slots:collectSpellSlots()},
     summons:collectSummons(),portrait:portraitDataURL,
     formattedText:{},automation:{overrides:{},modifiers:{}},extensions:{}
@@ -1943,6 +2039,7 @@ function characterCollectData({share=false}={}){
 function collectData(){return characterCollectData()}
 function characterApplyData(data){
   if(!data||data.schema!=='dnd-character-sheet')throw new Error('无效角色卡 JSON');
+  if(data.version>=9||data.fields)restoreInventory(data.resources?.items);
   if(data.version>=9&&!data.fields){
     __characterImportedBase=data;
     CHARACTER_FIELDS.forEach(el=>characterImportField(el,characterGetPath(data,el.dataset.field),data.formattedText?.[el.dataset.field]));
@@ -2504,9 +2601,11 @@ function featureUsesAtLevel(feature,level){
 }
 function syncCatalogFeatures(features,level){
   const list=document.querySelector('#feature-list-classFeatures');
+  const pinned=new Set([...list.querySelectorAll('[data-rule-id]')].map(el=>el.dataset.ruleId.replace(/^[^:]+:/,'')));
   const existing=new Map([...list.querySelectorAll('.feature-entry[data-rule-feature]')].map(card=>[card.dataset.ruleFeature,card]));
   let changed=false;
   for(const feature of features){
+    if(pinned.has(feature.id))continue;
     const maxUses=featureUsesAtLevel(feature,level);
     const card=existing.get(feature.id);
     existing.delete(feature.id);
@@ -2613,6 +2712,7 @@ markEmptySpells();
 <link rel="stylesheet" href="css/rules-library.css">
 <link rel="stylesheet" href="css/rule-filters.css">
 <script src="js/rule-filters.js"></script>
+<script src="js/rule-import.js"></script>
 <script src="js/rules-library.js"></script>
 <script src="js/db.js"></script>
 <script src="js/cloud.js"></script>

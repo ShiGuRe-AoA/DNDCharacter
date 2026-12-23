@@ -567,6 +567,24 @@
         "equipment": {
           "type": "string"
         },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {"type": "string"},
+              "nameHTML": {"type": "string"},
+              "kind": {"type": "string"},
+              "quantity": {"type": "integer", "minimum": 0},
+              "description": {"type": "string"},
+              "richHTML": {"type": "string"},
+              "ruleId": {"type": "string"},
+              "source": {"type": "string"},
+              "open": {"type": "boolean"}
+            },
+            "additionalProperties": true
+          }
+        },
         "currency": {
           "type": "object",
           "properties": {
