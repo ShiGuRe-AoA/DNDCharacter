@@ -61,6 +61,7 @@ body.rl-open{overflow:hidden}
 #rl-info em{font:italic 18px/1.3 Georgia,serif;color:#55775c}
 #rl-info .rl-body{line-height:1.9;white-space:pre-wrap;user-select:text}
 #rl-info .rl-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#rl-info .rl-actions a{align-self:center;color:#23523f;padding:6px 4px;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 #rl-info .rl-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:10px;background:#edf1e6;border-radius:8px;padding:13px;margin:12px 0}
 #rl-info .rl-facts div:has(b:only-child){grid-column:1/-1}
 #rl-info .rl-facts:empty,#rl-info .rl-back{display:none}

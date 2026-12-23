@@ -180,7 +180,7 @@ const RuleLibrary = (() => {
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=RuleLibrary;
 
-if(typeof document!=='undefined'&&!document.documentElement.classList.contains('view-only')&&!document.querySelector('#save-static')){
+if(typeof document!=='undefined'&&document.querySelector('#core .identity')&&!document.documentElement.classList.contains('view-only')&&!document.querySelector('#save-static')){
   (() => {
     const make=(tag,value='',style='')=>{
       const el=document.createElement(tag);
@@ -460,6 +460,12 @@ if(typeof document!=='undefined'&&!document.documentElement.classList.contains('
         return;
       }
       const bar=make('div','','rl-actions');actions(r,bar);panel.append(bar);
+      if(lib.remote){
+        const link=make('a','在规则书中打开 ↗');
+        link.href='rules.html#'+new URLSearchParams({packs:resourcePacks.join(','),entry:r.id});
+        link.target='_blank';link.rel='noopener noreferrer';
+        bar.append(link);
+      }
       if(r.warnings)panel.append(make('p',r.warnings.join('\n'),'rl-note'));
       const facts=make('div','','rl-facts');
       for(const [name,value] of Object.entries(r.fields)){

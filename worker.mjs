@@ -310,7 +310,7 @@ async function shareRequest(request, db) {
 
 async function handleApi(request, env, path) {
   try {
-    if(path[0]==='rules'&&['pack','read','features'].includes(path[1])){
+    if(path[0]==='rules'&&['pack','read','features','search'].includes(path[1])){
       return await libraryRequest(request,env.RULES_DB,path.slice(1));
     }
     if (path.length === 1 && path[0] === 'shares') {
