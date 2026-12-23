@@ -7,7 +7,7 @@ import rules from '../js/rules-library.js';
 
 test('reader deep links preserve the pack scope, Chinese filters, and explicit empty selection',()=>{
   const initial=book.state('');
-  assert.deepEqual(initial.packs,['2024']);
+  assert.deepEqual(initial.packs,['2014','2024','third']);
   assert.equal(book.address(initial),'');
   const view={...initial,kind:'spell',q:'光 & 火',full:true,book:'玩家手册',facets:['0','class:druid'],
     entry:'spell:light',saved:true,packs:['2014','third']};
@@ -15,7 +15,9 @@ test('reader deep links preserve the pack scope, Chinese filters, and explicit e
   assert.deepEqual(book.state(book.address({...initial,packs:[]})).packs,[]);
   assert.deepEqual(book.state('#packs=bad,third,third,2014&kind=bad').packs,['2014','third']);
   assert.equal(book.state('#kind=bad').kind,'');
-  assert.equal(book.address({packs:['2024'],entry:'spell:light'}),'#entry=spell%3Alight');
+  assert.equal(book.address({packs:['2024'],entry:'spell:light'}),'#packs=2024&entry=spell%3Alight');
+  const filtered={...initial,kind:'monster',where:{cr:['1/4','3'],move:['飞行','游泳'],type:[]}};
+  assert.deepEqual(book.state(book.address(filtered)),filtered);
 });
 
 test('combine text and index hits without duplication, keeping 2024 expansions before the 2014 handbook',()=>{

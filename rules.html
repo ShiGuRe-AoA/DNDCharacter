@@ -7,6 +7,8 @@
   <title>规则书 · 冒险者角色卡</title>
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/rulebook.css">
+  <link rel="stylesheet" href="css/rule-filters.css">
+  <script src="js/rule-filters.js" defer></script>
   <script src="js/rules-library.js" defer></script>
   <script src="js/rulebook.js" defer></script>
 </head>
@@ -75,13 +77,17 @@
       <div class="book-controls">
         <fieldset id="packs">
           <legend>资源包</legend>
-          <label><input type="checkbox" value="2014">DND2014</label>
+          <label><input type="checkbox" value="2014" checked>DND2014</label>
           <label><input type="checkbox" value="2024" checked>DND2024</label>
-          <label><input type="checkbox" value="third">第三方资源</label>
+          <label><input type="checkbox" value="third" checked>第三方资源</label>
+          <button type="button" id="invert-packs" aria-label="反选资源包">反选</button>
         </fieldset>
         <div class="scope">
           <select id="kind" aria-label="词条分类"></select>
-          <select id="book" aria-label="来源书"><option value="">全部来源书</option></select>
+          <button id="open-filters" type="button" aria-haspopup="dialog" disabled>
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2.3"/><circle cx="14" cy="17" r="2.3"/></svg>
+            <span>筛选条件</span>
+          </button>
           <button id="reset" type="button">重置</button>
         </div>
         <button id="saved" type="button" aria-pressed="false" title="查看此浏览器上收藏的词条">

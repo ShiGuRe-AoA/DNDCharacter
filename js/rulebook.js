@@ -3,7 +3,7 @@
 // Helpers shared with the unit tests. The page uses the editor's RuleLibrary index.
 const Rulebook = (() => {
   const library=typeof module!=='undefined'&&module.exports?require('./rules-library.js'):RuleLibrary;
-  const {collate,rank:priority,byFeatGroup,byRarity}=library;
+  const {rank:priority}=library;
   const labels=new Map([['','全部词条'],...library.labels]);
   const icons={
     '':'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
@@ -33,16 +33,22 @@ const Rulebook = (() => {
   }
   function state(hash){
     const params=new URLSearchParams(hash.replace(/^#/,''));
-    const raw=params.get('packs')?.split(',')??['2024'];
+    const raw=params.get('packs')?.split(',')??packs;
+    let where={};
+    try{
+      const parsed=JSON.parse(params.get('f'));
+      if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))where=parsed;
+    }catch{}
     return {
       packs:packs.filter(p=>raw.includes(p)),kind:labels.has(params.get('kind'))?params.get('kind'):'',
       book:params.get('book')||'',q:(params.get('q')||'').slice(0,64),full:params.has('full'),saved:params.has('saved'),
-      facets:[params.get('a')||'',params.get('b')||''],entry:params.get('entry')||''
+      facets:[params.get('a')||'',params.get('b')||''],entry:params.get('entry')||'',where
     };
   }
   function address(s){
     const params=new URLSearchParams();
-    if(s.packs.join(',')!=='2024')params.set('packs',s.packs.join(','));
+    if(s.packs.join(',')!==packs.join(','))params.set('packs',s.packs.join(','));
+    if(s.where&&Object.keys(s.where).length)params.set('f',JSON.stringify(s.where));
     for(const k of ['kind','book','q','entry'])if(s[k])params.set(k,s[k]);
     for(const k of ['full','saved'])if(s[k])params.set(k,'1');
     if(s.facets?.[0])params.set('a',s.facets[0]);
@@ -59,7 +65,7 @@ const Rulebook = (() => {
     }
     return cells;
   }
-  function results(lib,filters,favorites,bodyMatches){
+  function results(lib,filters,favorites,bodyMatches,includeInCounts=()=>true){
     const basic=filters.q?lib.find(filters.q):lib.rows;
     let all=basic;
     if(bodyMatches?.size){
@@ -67,20 +73,23 @@ const Rulebook = (() => {
       all=basic.concat(lib.rows.filter(r=>bodyMatches.has(r.id)&&!names.has(r.id))).sort((a,b)=>priority(a)-priority(b));
     }
     const scoped=all.filter(r=>(!filters.book||r.book===filters.book)&&(!filters.saved||favorites.has(r.id)));
-    const counts=new Map([['',scoped.length]]);
-    for(const r of scoped)counts.set(r.kind,(counts.get(r.kind)||0)+1);
+    const counts=new Map([['',0]]);
+    for(const r of scoped)if(includeInCounts(r)){
+      counts.set('',counts.get('')+1);
+      counts.set(r.kind,(counts.get(r.kind)||0)+1);
+    }
     const subset=filters.kind?scoped.filter(r=>r.kind===filters.kind):scoped;
-    if(!filters.q)subset.sort(lib.orderFor(filters.kind,filters.facets?.[1]));
+    if(!filters.q)subset.sort(lib.orderFor(filters.kind,filters.where?.caster?.length===1||filters.facets?.[1]));
     return {counts,subset};
   }
-  return {kinds,labels,packs,state,address,tableRows,collate,nameKey,results,priority,numericTier,byFeatGroup,byRarity};
+  return {kinds,labels,packs,state,address,tableRows,nameKey,results,numericTier};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Rulebook;
 
 if(typeof document!=='undefined')(() => {
-  const {kinds,labels,state,address,collate,nameKey,priority}=Rulebook;
+  const {kinds,labels,state,address,nameKey}=Rulebook;
   const $=id=>document.getElementById(id);
-  const query=$('query'),book=$('book'),kind=$('kind'),full=$('full'),reader=$('reader'),list=$('results'),entry=$('entry');
+  const query=$('query'),filterButton=$('open-filters'),kind=$('kind'),full=$('full'),reader=$('reader'),list=$('results'),entry=$('entry');
   const packInputs=[...document.querySelectorAll('#packs input')];
   const mobile=matchMedia('(max-width:720px)'),compact=matchMedia('(max-width:480px)');
   const packs=new Map(),bodies=new Map(),categories=new Map();
@@ -146,6 +155,7 @@ if(typeof document!=='undefined')(() => {
     else history.replaceState(filters.entry?history.state:null,'',url);
   }
   function selectKind(value){
+    if(filters.kind!==value)filters.where=RuleFilters.shared(filters.where);
     filters.kind=value;filters.facets=['',''];kind.value=value;change();
   }
   for(const [k,label,path] of kinds){
@@ -156,62 +166,30 @@ if(typeof document!=='undefined')(() => {
     $('categories').append(btn);categories.set(k,{btn,num});
     kind.add(new Option(label,k));
   }
-  const option=(select,label,values,current)=>{
-    select.replaceChildren(new Option(label,''));
-    for(const [id,name] of values)select.add(new Option(name,id));
-    select.value=current;
-    if(select.selectedIndex<0)select.selectedIndex=0;
-    return select.value;
-  };
-  function bookOptions(){
-    const books=new Map();
-    for(const r of lib.rows)if(!books.has(r.book))books.set(r.book,r);
-    const options=[...books].sort((a,b)=>priority(a[1])-priority(b[1])||collate.compare(a[0],b[0])).map(([book])=>[book,book]);
-    filters.book=option(book,'全部来源书',options,filters.book);
-  }
-  function facets(){
-    const field=k=>r=>String(r.fields[k]??'').trim();
-    const parent=r=>lib.ids.get(r.parent_id)?.zh||'';
-    const tier=r=>r.level==null?'':String(r.level);
-    const level=['全部等级',tier,v=>v+' 级'];
-    const presets={
-      spell:[['全部环阶',tier,v=>v==='0'?'戏法':v+' 环'],['施法职业',r=>r.classes||[],id=>{const c=lib.ids.get(id);return c.zh+' '+c.edition}]],
-      monster:[['挑战等级',field('挑战等级')],['全部体型',field('体型')]],
-      item:[['全部稀有度',field('稀有度')],['全部类别',field('类别')]],
-      subclass:[['所属职业',lib.className]],feature:[['所属职业',parent],level],subfeature:[['所属子职业',parent],level],
-      term:[['术语分组',field('分组')]],feat:[['专长分组',field('分组')]],option:[['选项分组',field('分组')]],
-      weapon:[['精通属性',field('精通')]],species:[['全部体型',field('体型')]]
+  function showFilters(groups,rows){
+    const active=groups.filter(g=>filters.where[g.key]);
+    const box=$('facets');box.replaceChildren();box.hidden=!active.length;
+    filterButton.disabled=!groups.length;
+    filterButton.querySelector('span').textContent=active.length?'筛选 · '+active.length:'筛选条件';
+    filterButton.classList.toggle('filtered',!!active.length);
+    filterButton.onclick=()=>{
+      RuleFilters.open({groups,values:filters.where,rows,title:labels.get(filters.kind),
+        apply:values=>{filters.where=values;change()}});
     };
-    const box=$('facets');box.replaceChildren();
-    const pool=lib.rows.filter(r=>r.kind===filters.kind);
-    const checks=[];
-    for(const [i,[name,get,label]] of (presets[filters.kind]||[]).entries()){
-      const keys=[...new Set(pool.flatMap(get).filter(Boolean))];
-      const values=keys.filter(v=>name!=='施法职业'||lib.ids.has(v)).map(v=>[v,label?label(v):v]);
-      if(name==='全部环阶'||name==='挑战等级')values.sort((a,b)=>Rulebook.numericTier(a[0])-Rulebook.numericTier(b[0]));
-      else if(name==='全部稀有度')values.sort((a,b)=>Rulebook.byRarity(a[0],b[0]));
-      else if(name==='专长分组')values.sort((a,b)=>Rulebook.byFeatGroup(a[0],b[0]));
-      else if(name==='施法职业')values.sort(([a],[b])=>{
-        const x=lib.ids.get(a),y=lib.ids.get(b);
-        return collate.compare(x.zh,y.zh)||priority(x)-priority(y);
-      });
-      else values.sort((a,b)=>collate.compare(a[1],b[1]));
-      if(!values.length){filters.facets[i]='';continue}
-      const select=node('select');select.setAttribute('aria-label',name);
-      filters.facets[i]=option(select,name,values,filters.facets[i]);
-      select.onchange=()=>{filters.facets[i]=select.value;change()};
-      box.append(select);
-      if(filters.facets[i])checks.push(r=>[get(r)].flat().includes(filters.facets[i]));
+    for(const g of active){
+      const v=filters.where[g.key];
+      const detail=g.range?v.join('–')+g.unit:v.length===1?g.format(v[0]):v.length+' 项';
+      const remove=button(g.title+' · '+detail+' ×',()=>{delete filters.where[g.key];change()});
+      remove.title='移除筛选 · '+g.title;
+      box.append(remove);
     }
-    box.hidden=!box.children.length;
-    return checks;
   }
   const tierText=r=>r.level==null?'':r.kind==='spell'?(r.level===0?'戏法':r.level+' 环'):r.level+' 级';
   function subline(r,inResults=false){
     const f=r.fields,par=lib.ids.get(r.parent_id);
     let detail=par?.zh;
     if(r.kind==='spell'){
-      const showClass=inResults&&filters.kind==='spell'&&!filters.facets[1];
+      const showClass=inResults&&filters.kind==='spell'&&filters.where.caster?.length!==1;
       const caster=showClass?lib.className(r)+(/[、,，]/.test(f.职业)?'等':''):'';
       detail=[caster,f.学派].filter(Boolean).join(' · ');
     }
@@ -252,10 +230,16 @@ if(typeof document!=='undefined')(() => {
   }
   function render(){
     if(!lib)return;
-    const checks=facets();
-    const subset=Rulebook.results(lib,filters,saved,fullHits);
+    const groups=RuleFilters.model(lib,filters.kind,RuleLibrary);
+    const legacy=RuleFilters.legacy(filters.kind,filters.facets,lib);
+    if(filters.book)legacy.book=[filters.book];
+    filters.facets=['',''];filters.book='';
+    filters.where=RuleFilters.normalize(groups,{...legacy,...filters.where});
+    const common=RuleFilters.match(groups,RuleFilters.shared(filters.where));
+    const subset=Rulebook.results(lib,filters,saved,fullHits,common);
     counts=subset.counts;
-    matched=subset.subset.filter(r=>checks.every(fn=>fn(r)));
+    showFilters(groups,subset.subset);
+    matched=subset.subset.filter(RuleFilters.match(groups,filters.where));
     for(const [k,{btn,num}] of categories){
       btn.setAttribute('aria-pressed',String(k===filters.kind));num.textContent=count(counts.get(k)||0);
     }
@@ -265,7 +249,8 @@ if(typeof document!=='undefined')(() => {
     list.replaceChildren();list.scrollTop=0;shown=0;batch();
     if(!matched.length){
       const hint=!filters.packs.length?'请先勾选资源包。':filters.saved?(saved.size?'当前筛选下没有收藏。请检查资源包或分类。':'在词条页点击“收藏”，下次就能在这里找到它。'):'没有匹配的词条，试试其他名称或资源包。';
-      message(list,hint,'重置筛选',reset);
+      if(Object.keys(filters.where).length)message(list,'没有符合这些条件的词条。','清除筛选',()=>{filters.where={};change()});
+      else message(list,hint,'重置筛选',reset);
     }
     const chosen=lib.ids.get(filters.entry);
     if(filters.entry&&!chosen&&available.length===filters.packs.length){
@@ -319,7 +304,7 @@ if(typeof document!=='undefined')(() => {
     searchVersion++;readVersion++;fullRequest?.abort();readRequest?.abort();clearTimeout(typing);
     lib=null;active=null;notice('');closeReader();
     $('reading-tools').hidden=true;$('facets').hidden=true;entry.replaceChildren();list.replaceChildren();
-    $('count').textContent='正在载入…';book.disabled=kind.disabled=true;
+    $('count').textContent='正在载入…';filterButton.disabled=kind.disabled=true;
     for(const {btn,num} of categories.values()){btn.disabled=true;num.textContent='–'}
     const pending=await Promise.allSettled(filters.packs.map(getPack));
     if(token!==revision)return;
@@ -331,7 +316,7 @@ if(typeof document!=='undefined')(() => {
     }
     try{
       lib=RuleLibrary.build({schema:'dnd-local-rules',version:2,records:pending.flatMap(p=>p.value||[])},{selected:available,remote:true});
-      bookOptions();kind.disabled=book.disabled=false;
+      kind.disabled=false;
       for(const {btn} of categories.values())btn.disabled=false;
       await search(true);
     }catch{
@@ -550,7 +535,7 @@ if(typeof document!=='undefined')(() => {
   };
   $('saved').onclick=()=>{
     filters.saved=!filters.saved;filters.kind='';filters.book='';filters.q='';filters.full=false;
-    filters.facets=['',''];fullHits=null;book.value='';syncControls();search();
+    filters.facets=['',''];filters.where={};fullHits=null;syncControls();search();
   };
   function back(){
     if(history.state?.detail){history.back();return}
@@ -569,7 +554,10 @@ if(typeof document!=='undefined')(() => {
     if(!full.checked||query.value.trim())search();
   };
   kind.onchange=()=>selectKind(kind.value);
-  book.onchange=()=>{filters.book=book.value;change()};
+  $('invert-packs').onclick=()=>{
+    for(const el of packInputs)el.checked=!el.checked;
+    packInputs[0].onchange();
+  };
   for(const el of packInputs)el.onchange=()=>{
     filters.packs=packInputs.filter(v=>v.checked).map(v=>v.value);filters.entry='';
     if(!full.checked||!query.value.trim())filters.q=query.value.trim();
@@ -577,12 +565,14 @@ if(typeof document!=='undefined')(() => {
     setURL();load();
   };
   document.addEventListener('keydown',e=>{
+    if(document.getElementById('filter-dialog')?.open)return;
     if(e.key==='Escape'&&document.body.classList.contains('reading')){back();return}
     if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!document.body.classList.contains('reading')&&!e.target.matches('input,select,textarea')){
       e.preventDefault();query.focus();query.select();
     }
   });
   window.addEventListener('hashchange',()=>{
+    document.getElementById('filter-dialog')?.close();
     const before=address({...filters,entry:''});
     filters=state(location.hash);syncControls();
     if(lib&&before===address({...filters,entry:''})){

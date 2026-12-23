@@ -280,20 +280,19 @@ if(typeof document!=='undefined'&&document.querySelector('#core .identity')&&!do
       <section id="rl-browser" hidden>
         <div id="rl-filters">
           <input type="search" id="rl-query" data-save-skip autocomplete="off" placeholder="搜索中英文名、职业或书目" aria-label="搜索规则">
-          <select id="rl-kind" aria-label="分类"></select><select id="rl-edition" aria-label="版次"></select>
-          <select id="rl-source" aria-label="来源"></select>
+          <select id="rl-kind" aria-label="分类"></select>
+          <button type="button" id="rl-filter" aria-haspopup="dialog">筛选条件</button>
           <label><input id="rl-full" data-save-skip type="checkbox"> 搜正文</label><button type="button" id="rl-reset">重置</button>
         </div>
         <div id="rl-row"><span id="rl-count" role="status"></span>
-          <select id="rl-class" aria-label="适用职业"></select>
-          <select id="rl-level" aria-label="法术环阶"></select>
           <button type="button" id="rl-current">当前职业</button>
         </div>
         <div id="rl-panels"><div id="rl-list" aria-label="搜索结果"></div><article id="rl-info"></article></div>
       </section>`;
     document.body.append(dialog);
     const $=id=>dialog.querySelector('#rl-'+id);
-    const browse=$('browser'),panel=$('info'),list=$('list'),query=$('query'),kind=$('kind'),source=$('source'),edition=$('edition'),full=$('full'),classFilter=$('class'),level=$('level');
+    const browse=$('browser'),panel=$('info'),list=$('list'),query=$('query'),kind=$('kind'),full=$('full');
+    let where={};
     let lib=null,results=[],shown=0,active=null,timer,returnFocus;
     const wide=matchMedia('(min-width:721px)');
     const display=n=>n.toLocaleString('en-US');
@@ -354,10 +353,6 @@ if(typeof document!=='undefined'&&document.querySelector('#core .identity')&&!do
       };
       const available=new Set(lib.rows.map(r=>r.kind));
       opts(kind,'全部词条',[...RuleLibrary.labels].filter(([k])=>available.has(k)));
-      opts(source,'全部来源',[...new Set(lib.rows.map(r=>r.source_group))].map(x=>[x,x]));
-      opts(edition,'全部版次',[...new Set(lib.rows.map(r=>r.edition))].sort().reverse().map(x=>[x,x]));
-      opts(classFilter,'适用职业',lib.classes.map(c=>['class:'+c.id,c.name+' '+c.ruleset]));
-      opts(level,'全部环阶',Array.from({length:10},(_,i)=>[String(i),spellLevelLabel(i)]));
       // Loading a package only changes the lookup provider. No writes to the card here.
       reset(false);
     }
@@ -576,28 +571,35 @@ if(typeof document!=='undefined'&&document.querySelector('#core .identity')&&!do
     function refresh(){
       if(!lib)return;
       failure('');dialog.classList.remove('rl-detail');
-      const spells=kind.value==='spell';
-      classFilter.hidden=level.hidden=!spells;
       $('current').hidden=!classEntry();
-      results=lib.find(query.value,{kind:kind.value,edition:edition.value,source:source.value,
-        classId:spells?classFilter.value:'',level:spells?level.value:'',full:full.checked});
+      const groups=RuleFilters.model(lib,kind.value,RuleLibrary);
+      where=RuleFilters.normalize(groups,where);
+      const rows=lib.find(query.value,{kind:kind.value,full:full.checked});
+      if(kind.value==='spell'&&!query.value.trim()&&where.caster?.length===1)rows.sort(lib.orderFor('spell',true));
+      results=rows.filter(RuleFilters.match(groups,where));
+      const active=Object.keys(where).length;
+      $('filter').textContent=active?'筛选 · '+active:'筛选条件';
+      $('filter').disabled=!groups.length;
+      $('filter').onclick=()=>RuleFilters.open({groups,values:where,rows,title:RuleLibrary.labels.get(kind.value)||'全部词条',
+        apply:values=>{where=values;refresh()}});
       $('count').textContent=display(results.length)+' 条结果';
       list.replaceChildren();shown=0;list.scrollTop=0;
       if(!results.length)list.append(make('p','没有匹配结果，请调整筛选条件。'));
       batch();show(results[0]);
     }
     function reset(render=true){
-      for(const el of [query,kind,source,edition,classFilter,level])el.value='';
+      query.value=kind.value='';where={};
       full.checked=false;if(render)refresh();
     }
     $('reset').onclick=reset;
     $('current').onclick=()=>{
       const c=classEntry();if(!c)return;
-      reset(false);kind.value='class';query.value=c.name;edition.value=c.ruleset;refresh();
+      reset(false);kind.value='class';query.value=c.name;where={edition:[c.ruleset]};refresh();
       show(lib.ids.get('class:'+c.id),true);
     };
     query.oninput=()=>{clearTimeout(timer);timer=setTimeout(refresh,full.checked?280:85)};
-    for(const el of [kind,edition,source,classFilter,level,full])el.onchange=refresh;
+    kind.onchange=()=>{where=RuleFilters.shared(where);refresh()};
+    full.onchange=refresh;
     const embedded=document.querySelector('#local-rule-data');
     if(embedded)localFile=JSON.parse(embedded.textContent);
     load();

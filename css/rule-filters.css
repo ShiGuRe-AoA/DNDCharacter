@@ -1,0 +1,81 @@
+/* Shared by the rulebook and the character editor. */
+body:has(#filter-dialog[open]){overflow:hidden}
+#filter-dialog{
+  --leaf:#21573e;--ink:#193d2e;--line:#dbdfcd;--muted:#576858;
+  box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:0;
+  width:min(660px,94vw);max-width:none;max-height:min(90dvh,870px);overflow:hidden;
+  border:1px solid #acb397;border-radius:16px;background:#fffef7;color:var(--ink);
+  box-shadow:0 20px 75px #05190e50;font:14px/1.5 var(--sans,system-ui,sans-serif);text-align:left;
+}
+#filter-dialog[open]{display:flex;flex-direction:column}
+#filter-dialog::backdrop{background:#06221c9e;backdrop-filter:blur(3px)}
+#filter-dialog *{box-sizing:border-box;letter-spacing:normal}
+#filter-dialog [hidden]{display:none!important}
+#filter-dialog :is(button,select,input){appearance:auto;height:auto;min-height:0;width:auto;max-width:100%;margin:0;border:0;background:none;box-shadow:none;padding:0;cursor:pointer;color:inherit;font:inherit;border-radius:5px}
+#filter-dialog :is(button,summary,select,input):focus-visible{outline:2px solid #ab7733;outline-offset:2px}
+#filter-dialog :is(h2,h3,p){margin:0;padding:0;background:none;border:0;color:inherit}
+#filter-dialog :is(.rf-head,.rf-footer,.rf-row,.rf-bounds){display:flex;align-items:center;gap:10px}
+#filter-dialog .rf-head{padding:18px 25px;background:linear-gradient(112deg,#0e352b,#265642);color:#fff9e5;border-bottom:2px solid #cbab67}
+#filter-dialog h2{font:700 23px/1.4 var(--serif,serif);letter-spacing:.05em}
+#filter-dialog .rf-head p{font-size:13px;color:#dce7d4;margin-top:3px}
+#filter-dialog .rf-x{margin-left:auto;font:26px/1 system-ui;width:36px;height:36px;color:#fff9e5}
+#filter-dialog .rf-x:hover{background:#ffffff1f}
+#filter-dialog .rf-body{padding:0 25px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#aec1ad transparent}
+#filter-dialog .rf-body>*{padding:15px 0;border-bottom:1px solid var(--line);margin:0}
+#filter-dialog .rf-body>:last-child{border:0}
+#filter-dialog h3{font:700 16px/1.5 var(--sans,system-ui,sans-serif)}
+#filter-dialog .rf-amount,#filter-dialog .rf-note{font:13px/1.5 var(--sans,system-ui,sans-serif);color:var(--muted)}
+#filter-dialog .rf-note{margin-top:8px}
+#filter-dialog .rf-row button{font-size:13px;color:var(--leaf);padding:5px 7px}
+#filter-dialog .rf-row button:first-of-type{margin-left:auto}
+#filter-dialog .rf-row button:hover{background:#e7eedc}
+#filter-dialog .rf-row button:disabled{color:#869181;cursor:default}
+#filter-dialog summary{cursor:pointer;list-style:none}
+#filter-dialog summary::-webkit-details-marker{display:none}
+#filter-dialog summary:after{content:'';width:8px;height:8px;margin-left:auto;margin-right:6px;border:solid #416549;border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+#filter-dialog details[open] summary:after{transform:rotate(225deg)}
+#filter-dialog .rf-subtitle{font-size:13px;color:var(--muted)}
+#filter-dialog .rf-search{border:1px solid #b5c8b1;width:100%;font-size:16px;padding:6px 10px;margin-top:7px;cursor:text}
+#filter-dialog .rf-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+#filter-dialog .rf-chip{margin:0;display:inline-flex;position:relative;max-width:100%;min-width:0;cursor:pointer;padding:0;border:0;font:inherit;background:none}
+#filter-dialog .rf-chip input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+#filter-dialog .rf-chip span{display:flex;gap:6px;align-items:center;border:1px solid #c9d1c1;border-radius:7px;padding:6px 11px;color:#52604f;line-height:1.45;min-height:34px;overflow-wrap:anywhere}
+#filter-dialog .rf-chip span:before{content:'';width:11px;height:11px;flex:none;border:1px solid #a8b29e;border-radius:3px}
+#filter-dialog .rf-chip input:checked+span{background:#e9f0e2;border-color:#a4bda0;color:#194e32}
+#filter-dialog .rf-chip input:checked+span:before{content:'✓';font:bold 11px/12px system-ui;text-align:center;color:white;background:#2e6547;border-color:#2e6547}
+#filter-dialog .rf-chip:hover span{border-color:#467457}
+#filter-dialog .rf-chip input:focus-visible+span{outline:2px solid #b58542;outline-offset:2px}
+#filter-dialog .rf-bounds{margin-left:auto;gap:6px;font-size:13px;color:var(--muted)}
+#filter-dialog .rf-bounds select{font-size:14px;background:#fff;border:1px solid #bdcbb1;padding:4px 7px;min-width:65px;color:var(--ink)}
+#filter-dialog .rf-track{position:relative;height:58px;touch-action:none;cursor:pointer;user-select:none;margin-top:2px}
+#filter-dialog .rf-track input{position:absolute;inset:0;width:100%;height:44px;opacity:0;pointer-events:none}
+#filter-dialog .rf-line,#filter-dialog .rf-scale{position:absolute;left:14px;right:14px;top:20px;height:6px;border-radius:7px;background:#dfe3d7}
+#filter-dialog .rf-fill{position:absolute;inset:0 calc(100% - var(--hi)) 0 var(--lo);border-radius:7px;background:#3a7757}
+#filter-dialog .rf-knob{position:absolute;left:var(--lo);width:21px;height:21px;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #286044;background:#fffef6;box-shadow:0 1px 4px #21422b30}
+#filter-dialog .high{left:var(--hi)}
+#filter-dialog .rf-overlap .low{margin-left:-5px}
+#filter-dialog .rf-overlap .high{margin-left:5px}
+#filter-dialog .rf-track input:first-of-type:focus-visible~.rf-line .low,
+#filter-dialog .rf-track input:last-of-type:focus-visible~.rf-line .high{outline:3px solid #d6aa5c;outline-offset:1px}
+#filter-dialog .rf-scale{top:40px;background:none;font:12px/1.4 var(--sans,system-ui,sans-serif);color:var(--muted)}
+#filter-dialog .rf-scale span{position:absolute;transform:translateX(-50%)}
+#filter-dialog .rf-footer{border-top:1px solid #d4dbc7;background:#f7f7ed;flex:none;padding:14px 25px}
+#filter-dialog .rf-footer button{color:var(--leaf);min-height:40px;padding:6px 12px;border-radius:7px}
+#filter-dialog .rf-reset{margin-right:auto;padding-left:0!important}
+#filter-dialog .rf-footer .rf-apply,#rule-library #rl-filter{background:var(--leaf,#21573e);color:white;font-weight:600;padding-inline:18px}
+#filter-dialog .rf-footer .rf-apply:hover{background:#16432d}
+@media(max-width:600px){
+  #filter-dialog{max-height:94dvh;width:96vw;border-radius:12px}
+  #filter-dialog .rf-head,#filter-dialog .rf-footer{padding:12px 14px}
+  #filter-dialog .rf-body{padding:0 14px}
+  #filter-dialog .rf-body>*{padding:12px 0}
+  #filter-dialog .rf-footer,#filter-dialog .rf-row{gap:5px}
+  #filter-dialog .rf-footer button{padding-inline:9px}
+  #filter-dialog .rf-chip span{padding:7px 9px;font-size:13px}
+  #filter-dialog .rf-chips{gap:6px}
+  #filter-dialog .rf-bounds select{min-width:52px;padding:4px 2px}
+  #filter-dialog h3{font-size:15px}
+  #filter-dialog .rf-amount{font-size:12px}
+  #filter-dialog .rf-scale{font-size:11px}
+  #rule-library #rl-filter{padding-inline:9px}
+}
