@@ -110,7 +110,6 @@ textarea.rich-source+.rich-editor{min-height:2.6rem;resize:none}
 .feature-entry-name{flex:0 0 50%;width:50%;max-width:50%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.82rem;font-weight:750}
 .feature-entry-slots{flex:0 0 50%;width:50%;max-width:50%;min-width:0;display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:.24rem;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;padding:.12rem 0}
 .feature-entry-slots::-webkit-scrollbar{display:none}
-.feature-entry[open] .feature-entry-slots{visibility:hidden}
 /* 特性次数：默认实心表示可用，.used 空心表示已消耗 */
 .feature-use-pip{width:.62rem;height:.62rem;flex:0 0 .62rem;padding:0;border:1px solid #32664d;border-radius:50%;background:#32664d;cursor:pointer}
 .feature-use-pip.used{background:transparent;box-shadow:none}
@@ -628,6 +627,36 @@ h1,h2,h3,h4,p { margin:0 }
     .inventory-entry .item-meta { font-size:.76rem }
     .inventory-entry .item-qty { min-width:2rem }
   }
+  .death-track{display:flex;align-items:center;gap:.7rem;margin:.7rem 0;font:600 .9rem var(--sans);color:#25543d}
+  .death-track[data-save-track=failures]{color:#9b3832}
+  .death-track input[type=hidden],.sheet input[type=hidden]{display:none!important}
+  .death-track button{color:inherit;width:1.75rem;height:1.75rem;padding:0;border:2px solid;border-radius:100%;background:transparent;cursor:pointer}
+  .death-track button[aria-pressed=true]{background:currentColor;box-shadow:inset 0 0 0 4px #fffaf0}
+  .fracture-layer{pointer-events:none;position:fixed;inset:0;z-index:9;display:none;color:#81211a;--edge:1.2rem;opacity:.55;box-shadow:inset 0 0 var(--edge) #84291f70}
+  .fracture-layer svg{position:absolute;width:clamp(5rem,12vw,12rem);height:auto;filter:drop-shadow(1px 1px #fff8e2)}
+  .fracture-layer svg:first-child{left:0;top:25%}
+  .fracture-layer svg:nth-child(2){bottom:14%;right:0;transform:rotate(180deg)}
+  .fracture-layer svg:nth-child(3){bottom:0;left:0;transform:scaleY(-1)}
+  .fracture-layer svg:nth-child(4){right:0;top:6%;transform:scaleX(-1)}
+  .sheet:is([data-fractures="1"],[data-fractures="2"],[data-fractures="3"])~.fracture-layer{display:block}
+  .sheet[data-fractures="1"]~.fracture-layer svg:nth-child(n+2),.sheet[data-fractures="2"]~.fracture-layer svg:nth-child(n+3){display:none}
+  .sheet[data-fractures="2"]~.fracture-layer{opacity:.72;--edge:2.2rem}
+  .sheet[data-fractures="3"]~.fracture-layer{opacity:.9;--edge:3.5rem}
+  .remaining-count{display:inline-flex;align-items:center;gap:.35rem;color:inherit;font:700 .95rem var(--sans);white-space:nowrap}
+  .remaining-count input{width:3rem!important;min-width:0;text-align:center;color:#173a2c;background:#fffef8;border:1px solid #99ad92;border-radius:.4rem;padding:.23rem;font:inherit;appearance:textfield}
+  .remaining-count input::-webkit-inner-spin-button{appearance:none}
+  .slot-pips .remaining-count{color:white}
+  .feature-entry .feature-entry-slots{flex-wrap:wrap;gap:.3rem;overflow:visible;white-space:normal}
+  .feature-entry:not(.inventory-entry) .feature-entry-name{flex:1 1 auto}
+  .feature-entry .feature-entry-slots:empty{display:none}
+  @media(max-width:560px){
+    .feature-entry .feature-entry-slots:has(button:nth-child(5)){
+      display:grid;grid-template-columns:repeat(4,1.45rem);gap:.35rem;justify-content:end
+    }
+    .feature-entry .feature-entry-slots .feature-use-pip{width:1.45rem;height:1.45rem}
+  }
+  #add-attack{margin-top:.65rem}
+  @media print{.fracture-layer,#add-attack{display:none!important}}
 </style>
 <meta name="referrer" content="same-origin">
 <link rel="stylesheet" href="css/share.css" id="share-styles">
@@ -661,9 +690,9 @@ if(new URLSearchParams(location.search).has("view")){
 
 <section class="chapter" id="combat"><div class="chapter-head"><span class="mark" aria-hidden="true"></span><h2>战斗与检定</h2></div><p class="subtitle" hidden></p>
 <div class="grid combat"><div class="panel stat"><strong>护甲等级 AC</strong><input aria-label="护甲等级" inputmode="numeric" data-field="combat.armorClass"></div><div class="panel stat"><strong>先攻</strong><input class="auto-field" id="initiative" data-auto="initiative" data-auto-skip aria-label="先攻" inputmode="numeric" data-field="combat.initiative"></div><div class="panel stat"><strong>速度</strong><input aria-label="速度" data-field="combat.speed"></div><div class="panel stat"><strong>熟练加值</strong><input class="auto-field" data-auto="proficiency-bonus" id="proficiency-bonus" aria-label="熟练加值" inputmode="numeric" value="2" data-field="combat.proficiencyBonus"></div><div class="panel stat"><strong>被动察觉</strong><input class="auto-field" id="passive-perception" data-auto="passive-perception" data-auto-skip aria-label="被动察觉" inputmode="numeric" data-field="combat.passivePerception"></div></div>
-<div class="grid three" style="margin-top:1rem"><div class="panel field"><h3 class="panel-title">生命值</h3><label>上限</label><input class="auto-field" id="hp-max" data-auto="hp-max" inputmode="numeric" data-field="combat.hitPoints.maximum"><label>当前</label><input id="hp-current" inputmode="numeric" data-field="combat.hitPoints.current"><label>临时</label><input id="hp-temp" inputmode="numeric" data-field="combat.hitPoints.temporary"><div class="hp-bar" id="hp-bar" aria-label="生命值比例"><div class="hp-fill" id="hp-fill"></div></div><p class="hp-label" id="hp-label">尚未填写生命值</p></div><div class="panel field"><h3 class="panel-title">生命骰</h3><label>总数</label><input class="auto-field" id="hit-dice-count" data-auto="hit-dice-count" inputmode="numeric" data-field="combat.hitDice.total"><label>类型</label><input class="auto-field" id="hit-die-type" data-auto="hit-die-type" placeholder="例如 d8" data-field="combat.hitDice.denomination"><p class="auto-hint">匹配单一职业与等级后自动填写；手动输入可覆盖，清空可恢复自动计算。</p></div><div class="panel field"><h3 class="panel-title">死亡豁免</h3><label>成功　○　○　○</label><input data-field="combat.deathSaves.successes"><label>失败　○　○　○</label><input data-field="combat.deathSaves.failures"><label>状态与备注</label><input data-field="combat.deathSaves.notes"></div></div>
-<div class="grid skills-layout" style="margin-top:1rem"><div class="skill-side"><div class="panel"><h3 class="panel-title">豁免检定</h3><div class="checks" id="saves"></div><p class="legend"><i></i> 未熟练　<i class="p"></i> 熟练　<i class="e"></i> 精通<span class="edit-hint">；连续点击标记切换</span></p></div><div class="panel field"><h3 class="panel-title">其他熟练与感知</h3><label>工具熟练</label><textarea data-field="combat.otherProficiencies.tools"></textarea><label>护甲与武器熟练</label><textarea data-field="combat.otherProficiencies.armorAndWeapons"></textarea><label>被动调查 / 洞悉</label><input data-field="combat.passiveInvestigationInsight"></div></div><div class="panel"><h3 class="panel-title">技能</h3><div class="checks" id="skills"></div><p class="legend"><i></i> 未熟练　<i class="p"></i> 熟练　<i class="e"></i> 精通（双倍熟练加值）</p></div></div>
-<div class="panel" style="margin-top:1rem"><h3 class="panel-title">攻击与施法</h3><table><thead><tr><th>名称</th><th>攻击加值</th><th>伤害 / 类型</th><th>射程 / 备注</th></tr></thead><tbody id="attacks"></tbody></table></div>
+<div class="grid three" style="margin-top:1rem"><div class="panel field"><h3 class="panel-title">生命值</h3><label>上限</label><input class="auto-field" id="hp-max" data-auto="hp-max" inputmode="numeric" data-field="combat.hitPoints.maximum"><label>当前</label><input id="hp-current" inputmode="numeric" data-field="combat.hitPoints.current"><label>临时</label><input id="hp-temp" inputmode="numeric" data-field="combat.hitPoints.temporary"><div class="hp-bar" id="hp-bar" aria-label="生命值比例"><div class="hp-fill" id="hp-fill"></div></div><p class="hp-label" id="hp-label">尚未填写生命值</p></div><div class="panel field"><h3 class="panel-title">生命骰</h3><label>总数</label><input class="auto-field" id="hit-dice-count" data-auto="hit-dice-count" inputmode="numeric" data-field="combat.hitDice.total"><label>类型</label><input class="auto-field" id="hit-die-type" data-auto="hit-die-type" placeholder="例如 d8" data-field="combat.hitDice.denomination"><p class="auto-hint">匹配单一职业与等级后自动填写；手动输入可覆盖，清空可恢复自动计算。</p></div><div class="panel field"><h3 class="panel-title">死亡豁免</h3><div class="death-track" data-save-track="successes"><span>成功</span><input type="hidden" data-field="combat.deathSaves.successes"></div><div class="death-track" data-save-track="failures"><span>失败</span><input type="hidden" data-field="combat.deathSaves.failures"></div><label>状态与备注</label><input data-field="combat.deathSaves.notes"></div></div>
+<div class="grid skills-layout" style="margin-top:1rem"><div class="skill-side"><div class="panel"><h3 class="panel-title">豁免检定</h3><div class="checks" id="saves"></div><p class="legend"><i></i> 未熟练　<i class="p"></i> 熟练　<i class="e"></i> 精通<span class="edit-hint">；连续点击标记切换</span></p></div><div class="panel field"><h3 class="panel-title">其他熟练与感知</h3><label>工具熟练</label><textarea data-field="combat.otherProficiencies.tools"></textarea><label>护甲与武器熟练</label><textarea data-field="combat.otherProficiencies.armorAndWeapons"></textarea><input type="hidden" data-field="combat.passiveInvestigationInsight"><label>伤害抗性</label><textarea data-field="combat.damageResistances" data-save-skip placeholder="例如，火焰、寒冷"></textarea></div></div><div class="panel"><h3 class="panel-title">技能</h3><div class="checks" id="skills"></div><p class="legend"><i></i> 未熟练　<i class="p"></i> 熟练　<i class="e"></i> 精通（双倍熟练加值）</p></div></div>
+<div class="panel" style="margin-top:1rem"><h3 class="panel-title">攻击与施法</h3><table><thead><tr><th>名称</th><th>攻击加值</th><th>伤害 / 类型</th><th>射程 / 备注</th></tr></thead><tbody id="attacks"></tbody></table><button type="button" class="feature-add edit-hint" id="add-attack">＋ 添加攻击</button></div>
 </section>
 
 <section class="chapter" id="features"><div class="chapter-head"><span class="mark" aria-hidden="true"></span><h2>特性与资源</h2></div><p class="subtitle" hidden></p>
@@ -754,6 +783,7 @@ if(new URLSearchParams(location.search).has("view")){
     </div>
   </form>
 </dialog>
+<div class="fracture-layer" aria-hidden="true"></div>
 <script src="js/sheet-formulas.js"></script>
 <script>
 const __HEAD_HTML=(()=>{const head=document.head.cloneNode(true);head.querySelectorAll('#share-styles,#view-guard,[data-pwa]').forEach(el=>el.remove());return head.outerHTML})();
@@ -768,7 +798,35 @@ const bonus=n=>n>=0?`+${n}`:`${n}`;
 const row=(label,ability,key,type)=>`<div class="check" data-ability-row="${ability}" data-key="${type}-${key}"><button type="button" class="prof" data-rank="0" aria-label="${label}：未熟练" title="点击切换熟练等级"></button><span>${label}</span><input class="derived auto-field" data-auto="${type}-${key}" data-auto-skip aria-label="${label}加值" inputmode="numeric"></div>`;
 document.querySelector('#saves').innerHTML=saveDefs.map(([label,ability])=>row(label,ability,ability,'save')).join('');
 document.querySelector('#skills').innerHTML=skillDefs.map(([label,ability,key])=>row(label,ability,key,'skill')).join('');
-document.querySelector('#attacks').innerHTML=Array.from({length:4},(_,i)=>`<tr data-attack-row="${i}"><td><input data-field="attacks.${i}.name"></td><td><input data-field="attacks.${i}.attackBonus"></td><td><input data-field="attacks.${i}.damageAndType"></td><td><input data-field="attacks.${i}.rangeAndNotes"></td></tr>`).join('');
+const attacks=document.querySelector('#attacks');
+function addAttackRow(data={},rich=true){
+  const tr=attacks.insertRow();
+  const i=attacks.rows.length-1;
+  tr.dataset.attackRow=i;
+  tr.dataset.creator=data.creator||'manual';
+  if(data.ruleId)tr.dataset.ruleId=data.ruleId;
+  for(const key of ['name','attackBonus','damageAndType','rangeAndNotes']){
+    const input=document.createElement('input');
+    input.dataset.field='attacks.'+i+'.'+key;
+    tr.insertCell().append(input);
+  }
+  if(rich)attachRichEditor(tr);
+  return tr;
+}
+function restoreAttacks(rows){
+  attacks.replaceChildren();
+  let end=rows.length;
+  // Only trim the trailing placeholders in old four-row saves.
+  if(end===4)while(end>2&&!Object.values(rows[end-1]||{}).some(v=>String(v??'').trim()))end--;
+  for(let i=0;i<Math.max(2,end);i++)addAttackRow(rows[i]||{});
+}
+// Legacy positional files always reserved four rows, including blank ones.
+for(let i=0;i<4;i++)addAttackRow({},false);
+document.querySelector('#add-attack').onclick=()=>{
+  const tr=addAttackRow();
+  tr.querySelector('.rich-editor').focus();
+  scheduleStaticSave();
+};
 const book=document.querySelector('#spellbook');
 for(let level=0;level<=9;level++){
   const slots=level?`<div class="slot-tracker" data-slot-level="${level}"><label class="slot-count-label" for="slot-count-${level}">法术位数量</label><input class="slot-count" id="slot-count-${level}" data-save-skip data-slot-count="${level}" type="number" min="0" max="20" step="1" inputmode="numeric" aria-label="${level}环法术位数量" placeholder="数量"><div class="slot-pips" data-slot-pips="${level}" aria-label="${level}环法术位使用状态"></div></div>`:'';
@@ -971,10 +1029,22 @@ function renderSpellEntry(entry,values=keywordValues()){
   description.hidden=!data.description;
 }
 
+function groupEntry(entry,open=false){
+  entry.setAttribute('name','sheet-entry');
+  // Also work in WebViews that lack native exclusive details groups.
+  const collapseOthers=()=>{
+    for(const other of document.querySelectorAll('details[name="sheet-entry"][open]')){
+      if(other!==entry)other.open=false;
+    }
+  };
+  if(open){collapseOthers();entry.open=true}
+  entry.addEventListener('toggle',()=>{if(entry.open&&entry.isConnected)collapseOthers()});
+}
 function createSpellEntry(data){
   const entry=document.createElement('details');
   entry.className='spell-entry';
-  entry.setAttribute('name','spellbook-entry');
+  groupEntry(entry);
+  data.creator??=data.ruleRef?'rulebook':'manual';
   entry.innerHTML='<summary><span class="spell-entry-title"></span><label class="spell-option spell-always-prepared"><input type="checkbox" data-always-prepared>恒定预备</label></summary><div class="spell-entry-body"><p data-spell-meta></p><p class="spell-description" hidden></p><div class="spell-entry-actions"><label class="spell-option"><input type="checkbox" data-prepared>已准备</label><button class="feature-add" type="button" data-edit-spell>编辑</button><button class="feature-add" type="button" data-delete-spell>删除</button></div></div>';
   spellEntries.set(entry,data);
   if([data.name,data.duration,data.description].some(value=>keywordPattern.test(String(value??''))))keywordSpells.add(entry);
@@ -1067,7 +1137,7 @@ spellForm.addEventListener('submit',event=>{
     durationHTML:spellControls.duration.dataset.richHtml,
     descriptionHTML:spellDescription.dataset.richHtml
   };
-  if(spellRuleRef)data.ruleRef=spellRuleRef;
+  if(spellRuleRef){data.ruleRef=spellRuleRef;data.creator='rulebook'}
   else delete data.ruleRef;
   const list=spellList(spellControls.level.value);
   const entry=createSpellEntry(data);
@@ -1096,15 +1166,44 @@ function slotCount(raw,values){
   const n=sheetNumber(raw,values);
   return Number.isInteger(n)?Math.max(0,Math.min(20,n)):0;
 }
+// Large trackers still serialize as used[] so crossing 8 uses is lossless.
+function trackerFlags(holder){
+  if(holder._flags)return holder._flags.slice();
+  return [...holder.querySelectorAll('.slot-pip,.feature-use-pip')].map(pip=>pip.classList.contains('used'));
+}
+function renderCounter(holder,count,states,label,onInput){
+  holder.replaceChildren();
+  holder._flags=null;
+  if(count<=8)return false;
+  holder._flags=Array.from({length:count},(_,i)=>Boolean(states[i]));
+  const box=document.createElement('label'),input=document.createElement('input');
+  box.className='remaining-count';
+  input.type='number';input.min='0';input.max=count;input.inputMode='numeric';
+  input.dataset.saveSkip='';input.setAttribute('aria-label',label+'剩余次数');
+  input.value=count-holder._flags.filter(Boolean).length;
+  box.append(input,' / '+count);
+  holder.append(box);
+  input.addEventListener('input',()=>{
+    if(input.value==='')return;
+    const n=Math.max(0,Math.min(count,Math.floor(input.valueAsNumber)));
+    holder._flags=holder._flags.map((_,i)=>i<count-n);
+    onInput?.();
+  });
+  input.addEventListener('change',()=>{
+    input.value=count-holder._flags.filter(Boolean).length;
+    scheduleStaticSave();
+  });
+  return true;
+}
 function renderSpellSlotPips(level,preserve=true,usedStates=null){
   const countInput=document.querySelector(`[data-slot-count="${level}"]`);
   const pips=document.querySelector(`[data-slot-pips="${level}"]`);
   if(!countInput||!pips)return;
   const count=slotCount(countInput.value);
-  if(preserve&&!usedStates&&pips.childElementCount===count)return;
-  const old=preserve?priorPips(pips,[...pips.children].map(btn=>btn.classList.contains('used'))):[];
+  if(preserve&&!usedStates&&trackerFlags(pips).length===count)return;
+  const old=preserve?priorPips(pips,trackerFlags(pips)):[];
   const states=Array.isArray(usedStates)?usedStates:old;
-  pips.innerHTML='';
+  if(renderCounter(pips,count,states,level+' 环法术位')){markEmptySpells();return}
   for(let i=0;i<count;i++){
     const pip=document.createElement('button');
     pip.type='button';
@@ -1132,7 +1231,7 @@ function collectSpellSlots(){
   for(let level=1;level<=9;level++){
     const input=document.querySelector(`[data-slot-count="${level}"]`);
     const pips=document.querySelector(`[data-slot-pips="${level}"]`);
-    slots[level]={count:input?.value??'',used:pips?[...pips.querySelectorAll('.slot-pip')].map(btn=>btn.classList.contains('used')):[]};
+    slots[level]={count:input?.value??'',used:pips?trackerFlags(pips):[]};
   }
   return slots;
 }
@@ -1159,7 +1258,7 @@ function markEmptySpells(){
   for(const group of book.querySelectorAll('[data-spell-level]')){
     const hasSpells=Boolean(group.querySelector('.spell-entry'));
     group.querySelector('.spell-empty').hidden=hasSpells;
-    group.classList.toggle('empty',!hasSpells&&!group.querySelector('.slot-pip'));
+    group.classList.toggle('empty',!hasSpells&&!group.querySelector('.slot-pip,.remaining-count'));
   }
 }
 function sheetNumbers(){
@@ -1303,11 +1402,70 @@ function updateDerived(){
   updateHpVisual();
   refreshDerivedEditors();
   refreshKeywordDisplays(values);
-  if(previousLevel!==level&&/[@＠]/.test(levelInput.value))scheduleClassRules();
+  if(previousLevel!==level&&/[@＠]/.test(levelInput.value)){
+    const active=document.activeElement;
+    if(active?.matches('.score+.rich-editor,#proficiency-bonus+.rich-editor')){
+      clearTimeout(classSyncTimer);classSyncVersion++;
+      active.addEventListener('blur',scheduleClassRules,{once:true});
+    }else scheduleClassRules();
+  }
   previousLevel=level;
   queueRadar();
 }
-document.querySelectorAll('.prof').forEach(button=>button.addEventListener('click',()=>{const rank=(Number(button.dataset.rank)+1)%3;button.dataset.rank=String(rank);const label=button.parentElement.querySelector('span').textContent;button.setAttribute('aria-label',`${label}：${rankName[rank]}`);updateDerived()}));
+let classSaves=null,classEdited=false,classNameEdited=false;
+function setRank(row,rank){
+  const button=row.querySelector('.prof');
+  button.dataset.rank=String(rank);
+  button.setAttribute('aria-label',row.querySelector('span').textContent+'：'+rankName[rank]);
+}
+function syncClassSaves(id){
+  if(typeof RuleImport==='undefined')return;
+  const rows=[...document.querySelectorAll('[data-key^="save-"]')];
+  const ranks=Object.fromEntries(rows.map(row=>[row.dataset.key.slice(5),Number(row.querySelector('.prof').dataset.rank)]));
+  const next=RuleImport.syncSaves(ranks,classSaves,id);
+  if(JSON.stringify(next)===JSON.stringify(classSaves))return;
+  classSaves=next;
+  for(const row of rows)setRank(row,ranks[row.dataset.key.slice(5)]);
+  updateDerived();scheduleStaticSave();
+}
+document.querySelectorAll('.check .prof').forEach(button=>button.addEventListener('click',()=>{
+  const row=button.parentElement,key=row.dataset.key;
+  if(key.startsWith('save-')){
+    const ability=key.slice(5);
+    classSaves??={classId:'',granted:[],manual:[]};
+    classSaves.granted=classSaves.granted.filter(k=>k!==ability);
+    if(!classSaves.manual.includes(ability))classSaves.manual.push(ability);
+  }
+  setRank(row,(Number(button.dataset.rank)+1)%3);
+  updateDerived();scheduleStaticSave();
+}));
+const cracks=document.querySelector('.fracture-layer');
+cracks.innerHTML='<svg viewBox="0 0 160 210" fill="none" aria-hidden="true"><path fill="currentColor" d="M0 4L34 50 28 69 58 85 63 111 94 120 135 163 95 123 60 114 55 87 23 71 29 52 0 16ZM0 174L16 138 45 126 61 111 45 129 18 141 0 184Z"/><path stroke="currentColor" d="M31 51L73 46 91 14M28 69L16 88 0 84M56 86L78 75 98 86 122 72M94 122L135 108 154 115M43 126L58 155 54 172 79 204M18 139L5 125 0 107"/></svg>'.repeat(4);
+const deathTracks=document.querySelectorAll('.death-track');
+function renderDeathSaves(){
+  for(const track of deathTracks){
+    const raw=track.querySelector('input').value;
+    const n=Math.min(3,Math.max(0,Math.floor(sheetNumber(raw)??(raw.match(/[●✓✔]/g)||[]).length)));
+    const failure=track.dataset.saveTrack==='failures';
+    if(failure)document.querySelector('.sheet').dataset.fractures=n;
+    track.querySelectorAll('button').forEach((button,index)=>button.setAttribute('aria-pressed',String(index<n)));
+  }
+}
+for(const track of deathTracks){
+  const input=track.querySelector('input');
+  for(let n=1;n<=3;n++){
+    const button=document.createElement('button');
+    button.type='button';
+    button.setAttribute('aria-label','死亡豁免'+track.querySelector('span').textContent+' '+n+' 次');
+    button.onclick=()=>{
+      const current=track.querySelectorAll('[aria-pressed=true]').length;
+      input.value=String(current===n?n-1:n);
+      renderDeathSaves();scheduleStaticSave();
+    };
+    track.append(button);
+  }
+}
+renderDeathSaves();
 modifierInputs().forEach(input=>input.addEventListener('change',updateDerived));
 autoFields().forEach(el=>{el.dataset.overridden='0';el.addEventListener('input',()=>{el.dataset.overridden=el.value.trim()===''?'0':'1';updateDerived()})});
 document.querySelectorAll('[data-ability],#class-level,#character-level,#spell-class').forEach(input=>input.addEventListener('input',updateDerived));
@@ -1456,9 +1614,7 @@ function refreshRichDisplay(control,values){
   if(editor===document.activeElement)return;
   const raw=control.value.trim();
   let display;
-  // The shared Investigation / Insight field may also contain two literal scores.
-  const pair=control.dataset.field==='combat.passiveInvestigationInsight'&&/^\d+\s*\/\s*\d+$/.test(SheetFormulas.normalize(raw));
-  if(control._numeric&&!pair&&SheetFormulas.isFormula(raw)){
+  if(control._numeric&&SheetFormulas.isFormula(raw)){
     const n=numericDisplay(control,raw,values);
     const missing=n===null&&/^@(pb|str|dex|con|int|wis|cha)$/i.test(raw);
     if(n===null&&!missing){
@@ -1509,13 +1665,13 @@ function refreshKeywordDisplays(values=keywordValues()){
   }
 }
 function attachRichEditor(root=document){
-  root.querySelectorAll('input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([readonly]),textarea:not([data-feature-legacy])').forEach(control=>{
+  root.querySelectorAll('input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([readonly]),textarea:not([data-feature-legacy])').forEach(control=>{
     if(control._richEditor)return;
     control.classList.add('rich-source');
     const editor=document.createElement('div');
     const multiline=control.tagName==='TEXTAREA';
     const numeric=control.type==='number'||control.inputMode==='numeric'||control.matches(
-      '[data-field="identity.experience"],[data-field="identity.inspiration"],[data-field="combat.speed"],[data-field="combat.passiveInvestigationInsight"],'+
+      '[data-field="identity.experience"],[data-field="identity.inspiration"],[data-field="combat.speed"],'+
       '[data-field^="resources.currency."],[data-field="resources.encumbrance"],[data-field$=".attackBonus"],'+
       '[data-field$=".damageAndType"],[data-field="combat.deathSaves.successes"],[data-field="combat.deathSaves.failures"],'+
       '[data-field="profile.age"],[data-field="profile.height"],[data-field="profile.weight"],'+
@@ -1603,8 +1759,12 @@ function restoreRichEditor(control,html){
 
 attachRichEditor();
 
-const editable=()=>[...document.querySelectorAll('input:not([type="file"]):not([data-auto-skip]):not([data-save-skip]),textarea')].filter(el=>!el.closest('.summon-card')&&!el.closest('.feature-entry')&&!el.closest('#spell-dialog,.spell-entry')&&!el.matches('#character-level,#character-subclass'));
-editable().forEach((el,index)=>el.dataset.saveId=`field-${String(index+1).padStart(3,'0')}`);
+const editable=()=>[...document.querySelectorAll('input:not([type="file"]):not([data-auto-skip]):not([data-save-skip]),textarea:not([data-save-skip])')].filter(el=>!el.closest('.summon-card')&&!el.closest('.feature-entry')&&!el.closest('#spell-dialog,.spell-entry')&&!el.matches('#character-level,#character-subclass'));
+function assignLegacyIds(){
+  editable().forEach((el,index)=>el.dataset.saveId='field-'+String(index+1).padStart(3,'0'));
+}
+assignLegacyIds();
+while(attacks.rows.length>2)attacks.deleteRow(-1);
 const toast=message=>{const el=document.querySelector('#toast');el.textContent=message;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),2200)};
 
 const summonAbilityDefs=[['力量','STR'],['敏捷','DEX'],['体质','CON'],['智力','INT'],['感知','WIS'],['魅力','CHA']];
@@ -1614,7 +1774,9 @@ function createSummonCard(data={}){
   const details=document.createElement('details');
   details.className='summon-card';
   details.dataset.summonId=id;
-  details.open=data.open!==false;
+  details.dataset.creator=data.creator||'manual';
+  if(data.ruleId)details.dataset.ruleId=data.ruleId;
+  groupEntry(details,data.open!==false);
   const abilities=summonAbilityDefs.map(([name,key])=>{
     const a=data.abilities?.[key]||{};
     return `<div class="summon-ability"><label>${name} ${key}</label><input class="summon-score" data-summon-ability="${key}" inputmode="numeric" placeholder="属性值" value="${escapeSummon(a.score??'')}"><input class="summon-mod" data-summon-mod="${key}" aria-label="${name}调整值" placeholder="调整值" value="${escapeSummon(a.mod??'')}" readonly></div>`;
@@ -1681,7 +1843,7 @@ function collectSummons(){
     const abilities={};
     summonAbilityDefs.forEach(([,key])=>{abilities[key]={score:card.querySelector(`[data-summon-ability="${key}"]`)?.value??'',mod:card.querySelector(`[data-summon-mod="${key}"]`)?.value??''}});
     const rich={};card.querySelectorAll('[data-summon-field]').forEach(el=>{if(el._richEditor)rich[el.dataset.summonField]=el.dataset.richHtml??null});
-    return {name:get('name'),hpCurrent:get('hpCurrent'),hpMax:get('hpMax'),ac:get('ac'),speed:get('speed'),abilities,skills:get('skills'),damageImmunities:get('damageImmunities'),conditionImmunities:get('conditionImmunities'),senses:get('senses'),languages:get('languages'),proficiency:get('proficiency'),features:get('features'),actions:get('actions'),rich,open:card.open};
+    return {creator:card.dataset.creator,ruleId:card.dataset.ruleId,name:get('name'),hpCurrent:get('hpCurrent'),hpMax:get('hpMax'),ac:get('ac'),speed:get('speed'),abilities,skills:get('skills'),damageImmunities:get('damageImmunities'),conditionImmunities:get('conditionImmunities'),senses:get('senses'),languages:get('languages'),proficiency:get('proficiency'),features:get('features'),actions:get('actions'),rich,open:card.open};
   });
 }
 function restoreSummons(items=[]){
@@ -1710,7 +1872,8 @@ function updateInventory(){
 function createInventoryEntry(item={},refresh=true){
   const card=document.createElement('details');
   card.className='feature-entry inventory-entry';
-  card.open=item.open!==false;
+  card.dataset.creator=item.creator||(item.ruleId?'rulebook':'manual');
+  groupEntry(card,item.open!==false);
   if(typeof item.ruleId==='string')card.dataset.ruleId=item.ruleId;
   card.innerHTML=`
     <summary><span class="feature-entry-name"></span><span class="item-meta"></span><span class="item-qty"></span></summary>
@@ -1753,7 +1916,7 @@ function collectInventory(){
     return {name:name.value,nameHTML:name.dataset.richHtml,kind:card.querySelector('select').value,
       quantity:SheetFormulas.isFormula(raw)?raw:itemQuantity(raw),
       description:description.value,richHTML:description.dataset.richHtml,open:card.open,
-      source:card.querySelector('.item-source').textContent,ruleId:card.dataset.ruleId};
+      creator:card.dataset.creator,source:card.querySelector('.item-source').textContent,ruleId:card.dataset.ruleId};
   });
 }
 function restoreInventory(items){
@@ -1788,11 +1951,12 @@ function featureUsesNumber(raw,values){
  }
  return sheetNumber(text,values);
 }
+const maxTrackedUses=9999;
 function featureMaxUses(card,values){
  const raw=card.querySelector('[data-feature-field="maxUses"]')?.value;
- return Math.max(0,Math.min(99,Math.floor(featureUsesNumber(raw,values)??0)));
+ return Math.max(0,Math.min(maxTrackedUses,Math.floor(featureUsesNumber(raw,values)??0)));
 }
-function featureUsedFlags(card){return [...card.querySelectorAll('.feature-use-pip')].map(pip=>pip.classList.contains('used'))}
+function featureUsedFlags(card){return trackerFlags(card.querySelector('.feature-entry-slots'))}
 function syncFeatureCurrentUses(card){
  const max=featureMaxUses(card),used=featureUsedFlags(card).filter(Boolean).length;
  const current=card.querySelector('[data-feature-field="currentUses"]');
@@ -1807,12 +1971,13 @@ function renderFeatureEntryPips(card,preserve=true,usedStates=null){
  const holder=card.querySelector('.feature-entry-slots');if(!holder)return;
  const count=featureMaxUses(card),previous=preserve?priorPips(holder,featureUsedFlags(card)):[];
  const states=Array.isArray(usedStates)?usedStates:previous;
- holder.replaceChildren();
- for(let index=0;index<count;index++){
+ if(!renderCounter(holder,count,states,'特性',()=>syncFeatureCurrentUses(card))){
+  for(let index=0;index<count;index++){
    const pip=document.createElement('button');pip.type='button';pip.className='prof feature-use-pip';
    updateFeaturePip(pip,Boolean(states[index]),index);
    pip.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();updateFeaturePip(pip,!pip.classList.contains('used'),index);syncFeatureCurrentUses(card);scheduleStaticSave()});
    holder.appendChild(pip);
+  }
  }
  if(!refreshFeatureCurrentFormula(card))syncFeatureCurrentUses(card);
 }
@@ -1829,7 +1994,11 @@ function setFeatureCurrentUses(card,value){
   if(formula&&parsed===null)return;
  const current=Math.max(0,Math.min(max,Number.isFinite(parsed)?Math.floor(parsed):max));
  const spent=max-current;
- card.querySelectorAll('.feature-use-pip').forEach((pip,index)=>updateFeaturePip(pip,index<spent,index));
+ const holder=card.querySelector('.feature-entry-slots');
+ if(holder._flags){
+   holder._flags=holder._flags.map((_,i)=>i<spent);
+   holder.querySelector('input').value=current;
+ }else holder.querySelectorAll('.feature-use-pip').forEach((pip,index)=>updateFeaturePip(pip,index<spent,index));
   if(!formula)syncFeatureCurrentUses(card);
 }
 function createFeatureEntry(category,data={}){
@@ -1840,7 +2009,9 @@ function createFeatureEntry(category,data={}){
   details.dataset.featureCategory=category;
   if(typeof data.ruleId==='string')details.dataset.ruleId=data.ruleId;
   if(data.ruleFeature)details.dataset.ruleFeature=data.ruleFeature;
-  details.open=data.open!==false;
+  if(data.creator||!data.ruleFeature)details.dataset.creator=data.creator||(data.ruleId?'rulebook':'manual');
+  if(data.requiredLevel!=null)details.dataset.requiredLevel=data.requiredLevel;
+  groupEntry(details,data.open!==false);
   details.innerHTML=`
     <summary>
       <span class="feature-entry-name">未命名特性</span>
@@ -1869,10 +2040,7 @@ function createFeatureEntry(category,data={}){
   currentUsesInput.addEventListener('change',()=>setFeatureCurrentUses(details,currentUsesInput.value));
   usesInput.addEventListener('change',()=>renderFeatureEntryPips(details,true));
   details.querySelector('summary').addEventListener('click',event=>{
-    if(event.target.closest('.feature-entry-slots')){
-      event.preventDefault();
-      event.stopPropagation();
-    }
+    if(event.target.closest('.remaining-count'))event.stopPropagation();
   });
   details.querySelector('.feature-delete').addEventListener('click',()=>{
     details.remove();
@@ -1900,12 +2068,13 @@ function collectFeatureEntries(){
       const description=card.querySelector('[data-feature-field="description"]');
       return {
         ruleFeature:card.dataset.ruleFeature,ruleId:card.dataset.ruleId,
+        creator:card.dataset.creator,requiredLevel:card.dataset.requiredLevel?Number(card.dataset.requiredLevel):undefined,
         name:get('name'),
         nameHTML:card.querySelector('[data-feature-field=name]').dataset.richHtml,
         maxUses:get('maxUses'),
         customMax:card.querySelector('[data-feature-field=maxUses]').dataset.customMax==='1'||undefined,
         currentUses:get('currentUses'),
-        used:[...card.querySelectorAll('.feature-entry-slots .feature-use-pip')].map(pip=>pip.classList.contains('used')),
+        used:featureUsedFlags(card),
         description:get('description'),
         richHTML:description? (description.dataset.richHtml??description._richEditor?.innerHTML??null):null,
         open:card.open
@@ -1970,8 +2139,7 @@ document.querySelectorAll('[data-feature-restore]').forEach(button=>{
     const list=document.querySelector(`#feature-list-${category}`);
     if(!list)return;
     list.querySelectorAll('.feature-entry').forEach(card=>{
-      card.querySelectorAll('.feature-use-pip').forEach((pip,index)=>updateFeaturePip(pip,false,index));
-      syncFeatureCurrentUses(card);
+      setFeatureCurrentUses(card,featureMaxUses(card));
     });
     scheduleStaticSave();
     toast('已恢复该类别的所有使用次数');
@@ -2042,7 +2210,7 @@ function restorePortrait(dataURL){renderPortrait(typeof dataURL==='string'?dataU
 // The legacy data-save-id attributes are read-only migration adapters for v1-v8 files.
 let __characterImportedBase=null;
 const CHARACTER_SCHEMA_VERSION=9;
-const CHARACTER_FIELDS=Array.from(document.querySelectorAll('[data-field]'));
+const characterFields=()=>document.querySelectorAll('[data-field]');
 function characterGetPath(object,path){
   if(!object||typeof object!=='object')return undefined;
   return String(path).split('.').reduce((value,key)=>value?.[key],object);
@@ -2107,14 +2275,14 @@ function characterCollectData({share=false}={}){
     summons:collectSummons(),portrait:portraitDataURL,
     formattedText:{},automation:{overrides:{},modifiers:{}},extensions:{}
   };
-  CHARACTER_FIELDS.forEach(el=>{
+  characterFields().forEach(el=>{
     const path=el.dataset.field;
     if(path.startsWith('attacks.')||path.startsWith('spellbook.spells.'))return;
     characterSetPath(result,path,characterExportField(el));
     if(el._richEditor)result.formattedText[path]=el.dataset.richHtml??el._richEditor.innerHTML;
   });
   document.querySelectorAll('#attacks tr[data-attack-row]').forEach(tr=>{
-    const attack={};
+    const attack={creator:tr.dataset.creator,ruleId:tr.dataset.ruleId};
     tr.querySelectorAll('[data-field]').forEach(el=>{
       attack[el.dataset.field.split('.').at(-1)]=characterExportField(el);
       if(el._richEditor)result.formattedText[el.dataset.field]=el.dataset.richHtml;
@@ -2134,8 +2302,10 @@ function characterCollectData({share=false}={}){
   autoFields().forEach(el=>result.automation.overrides[el.dataset.auto]={overridden:el.dataset.overridden==='1',value:el.value});
   modifierInputs().forEach(el=>result.automation.modifiers[el.dataset.modifier]=el.checked);
   result.automation.modifierValues=saveModifierNumeric();
+  result.automation.classSaves=classSaves;
   if(share){
     // Skip private IDs and imported extensions when publishing a visible snapshot.
+    delete result.combat.passiveInvestigationInsight;
     delete result.sheetId;
     delete result.extensions;
     return result;
@@ -2148,7 +2318,8 @@ function characterApplyData(data){
   if(data.version>=9||data.fields)restoreInventory(data.resources?.items);
   if(data.version>=9&&!data.fields){
     __characterImportedBase=data;
-    CHARACTER_FIELDS.forEach(el=>characterImportField(el,characterGetPath(data,el.dataset.field),data.formattedText?.[el.dataset.field]));
+    restoreAttacks(Array.isArray(data.attacks)?data.attacks:[]);
+    characterFields().forEach(el=>characterImportField(el,characterGetPath(data,el.dataset.field),data.formattedText?.[el.dataset.field]));
     restoreClassIdentity(data.identity,data.formattedText);
     document.querySelectorAll('[data-ability-row]').forEach(row=>{
       const key=row.dataset.key;
@@ -2172,6 +2343,7 @@ function characterApplyData(data){
     restorePortrait(data.portrait||'');
   }else if(data.fields&&typeof data.fields==='object'){
     __characterImportedBase=null;
+    restoreAttacks(Array.from({length:4},()=>({creator:'manual'})));assignLegacyIds();
     editable().forEach(el=>{
       const saved=data.fields[el.dataset.saveId];if(!saved)return;
       if(el.type==='checkbox')el.checked=Boolean(saved.checked);
@@ -2197,6 +2369,9 @@ function characterApplyData(data){
     restorePortrait(data.portrait||'');
   }else throw new Error('无法识别的角色卡版本');
   if(data.sheetId)__sheetId=data.sheetId;
+  renderDeathSaves();
+  classSaves=data.automation?.classSaves||null;
+  classEdited=classNameEdited=false;
   previousKeywordValues=null;
   scheduleClassRules();
   updateDerived();
@@ -2358,7 +2533,7 @@ function buildFVTTActor(snapshot){
     for(const feature of (snapshot.featureEntries?.[category]||[])){
       featureSequence++;
       const maxRaw=featureUsesNumber(feature.maxUses);
-      const maxUses=maxRaw===null?0:Math.max(0,Math.min(99,Math.floor(maxRaw)));
+      const maxUses=maxRaw===null?0:Math.max(0,Math.min(maxTrackedUses,Math.floor(maxRaw)));
       const usedCount=Math.min(maxUses,Array.isArray(feature.used)?feature.used.filter(Boolean).length:0);
       const description=typeof feature.richHTML==='string'&&feature.richHTML.trim()
         ? renderKeywordHTML(safeRichHTML(feature.richHTML),keywordValues())
@@ -2585,7 +2760,7 @@ const STATIC_RUNTIME_SOURCE=`(function(){
   document.addEventListener('input',function(){clearTimeout(t);t=setTimeout(writeStored,400)});
   document.addEventListener('change',function(){clearTimeout(t);t=setTimeout(writeStored,400)});
   var btn=document.getElementById('save-static');
-  if(btn){btn.addEventListener('click',function(){if(typeof downloadStaticHTML==='function'){downloadStaticHTML()}if(typeof toast==='function'){toast('已生成更新后的 HTML，请下载并覆盖原文件')}})}
+  if(btn)btn.addEventListener('click',downloadStaticHTML);
   loadInitial();
 })();`;
 function buildStaticHTML(){
@@ -2597,8 +2772,24 @@ function buildStaticHTML(){
   const json=JSON.stringify(data).replace(/<\//g,'<\\/');
   return '<!doctype html>\n<html lang="zh-CN">'+__HEAD_HTML+'<body>'+bodyMarkup+'\n'+__scriptTag('',createSheetFormulas.toString()+'\nconst SheetFormulas=createSheetFormulas();')+'\n'+__scriptTag('',__SCRIPT_SOURCE)+'\n'+__scriptTag('id="sheet-initial-data" type="application/json"',json)+'\n'+__scriptTag('',STATIC_RUNTIME_SOURCE)+'</body></html>';
 }
-function downloadStaticHTML(){
-  const html=buildStaticHTML();
+async function staticDiceAssets(){
+  // Re-exporting a downloaded character is entirely local.
+  const embedded=[...document.querySelectorAll('[data-static-dice]')];
+  if(embedded.length)return embedded.map(node=>node.outerHTML).join('\n');
+  const files=['css/dice.css','js/dice-model.js','js/dice.js','js/cannon-es.LICENSE.txt','js/cannon-es.js'];
+  const [css,model,ui,license,engine]=await Promise.all(files.map(async file=>{
+    const response=await fetch(file);
+    if(!response.ok)throw Error('未能打包骰子资源');
+    return response.text();
+  }));
+  return '<style data-static-dice>'+css+'</style>'+
+    __scriptTag('data-static-dice id="dice-engine" type="text/plain"',license+'\n'+engine)+
+    __scriptTag('data-static-dice',model)+__scriptTag('data-static-dice',ui);
+}
+async function downloadStaticHTML(){
+  let dice='';
+  try{dice=await staticDiceAssets()}catch(error){console.warn(error)}
+  const html=buildStaticHTML().replace(/<\/body><\/html>$/,()=>dice+'</body></html>');
   const blob=new Blob([html],{type:'text/html;charset=utf-8'});
   const url=URL.createObjectURL(blob);
   const link=document.createElement('a');
@@ -2606,9 +2797,10 @@ function downloadStaticHTML(){
   link.href=url;link.download=name+'.html';
   document.body.appendChild(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1500);
+  toast(dice?'已导出静态 HTML 角色卡':'已导出角色卡，网络异常，未包含骰子功能');
 }
 var _exportHtmlBtn=document.querySelector('#export-html');
-if(_exportHtmlBtn)_exportHtmlBtn.addEventListener('click',()=>{downloadStaticHTML();toast('已导出静态 HTML 角色卡')});
+if(_exportHtmlBtn)_exportHtmlBtn.addEventListener('click',downloadStaticHTML);
 let radarFrame;
 function queueRadar(){
   if(radarFrame!==undefined)return;
@@ -2704,17 +2896,23 @@ function featureUsesAtLevel(feature,level){
     .filter(([minimum,count])=>count!==undefined&&Number(minimum)<=level);
   return uses.at(-1)?.[1]??feature.uses??'';
 }
-function syncCatalogFeatures(features,level){
+function syncCatalogFeatures(features,level,clazz='',sub=''){
   const list=document.querySelector('#feature-list-classFeatures');
   const pinned=new Set([...list.querySelectorAll('[data-rule-id]')].map(el=>el.dataset.ruleId.replace(/^[^:]+:/,'')));
   const existing=new Map([...list.querySelectorAll('.feature-entry[data-rule-feature]')].map(card=>[card.dataset.ruleFeature,card]));
   let changed=false;
+  const owner=feature=>feature.subclass_id?'subclass:'+feature.subclass_id:'class:'+clazz;
   for(const feature of features){
     if(pinned.has(feature.id))continue;
     const maxUses=featureUsesAtLevel(feature,level);
     const card=existing.get(feature.id);
     existing.delete(feature.id);
     if(card){
+      if(!card.dataset.creator){
+        card.dataset.creator=owner(feature);
+        card.dataset.requiredLevel=feature.level;
+        changed=true;
+      }
       const input=card.querySelector('[data-feature-field=maxUses]');
       if(input.dataset.customMax!=='1'&&input.value!==maxUses){
         input.value=maxUses;
@@ -2724,14 +2922,22 @@ function syncCatalogFeatures(features,level){
       }
       continue;
     }
-    createFeatureEntry('classFeatures',{ruleFeature:feature.id,name:feature.name,maxUses,description:feature.description,open:false});
+    createFeatureEntry('classFeatures',{ruleFeature:feature.id,creator:owner(feature),requiredLevel:feature.level,
+      name:feature.name,maxUses,description:feature.description,open:false});
     changed=true;
   }
   for(const card of existing.values()){
-    if(localRuleLibrary&&!localRuleLibrary.hasFeature(card.dataset.ruleFeature))continue;
-    if(localRuleLibrary&&localRuleLibrary.keepFeature(card)){
-      delete card.dataset.ruleFeature;
-    }else card.remove();
+    if(card.dataset.creator){
+      if(!RuleImport.retired(card.dataset,clazz,sub,level))continue;
+      card.remove();
+    }else{
+      // Legacy sheets lack ownership. Never discard an edited or unidentified entry.
+      if(localRuleLibrary&&!localRuleLibrary.hasFeature(card.dataset.ruleFeature))continue;
+      if(localRuleLibrary&&localRuleLibrary.keepFeature(card)){
+        delete card.dataset.ruleFeature;
+        card.dataset.creator='manual';
+      }else card.remove();
+    }
     changed=true;
   }
   if(changed)scheduleStaticSave();
@@ -2743,12 +2949,19 @@ async function syncClassRules(){
   const version=++classSyncVersion;
   const item=classEntry(),level=characterLevel();
   if(!item){
-    if(localRuleLibrary)return;
+    if(localRuleLibrary&&!classNameEdited)return;
+    if(document.activeElement===classInput._richEditor)return;
+    localClassKey='';
+    syncClassSaves('');
     if(selectedSubclassId){selectedSubclassId='';scheduleStaticSave()}
     syncCatalogFeatures([],level);
+    classEdited=classNameEdited=false;
     subclassInput.closest('.field').querySelector('ul').hidden=true;
     return;
   }
+  if(localRuleLibrary&&localClassKey&&localClassKey!==item.id&&!classNameEdited)return;
+  syncClassSaves(item.id);
+  const editing=classEdited&&[levelInput,classInput,subclassInput].some(el=>el._richEditor===document.activeElement);
   try{
     const data=await classDetails(item.id);
     if(version!==classSyncVersion)return;
@@ -2757,11 +2970,12 @@ async function syncClassRules(){
     const subclass=matches.find(sub=>sub.id===selectedSubclassId)||(matches.length===1?matches[0]:null);
     const unavailable=localRuleLibrary&&key&&selectedSubclassId&&!localRuleLibrary.hasSubclass(selectedSubclassId);
     const nextSubclassId=unavailable?selectedSubclassId:subclass?.id||'';
-    if(!localRuleLibrary||level!==null){
+    if(!editing&&(level!==null||classEdited)){
       if(localRuleLibrary)localClassKey=item.id;
       if(nextSubclassId!==selectedSubclassId){selectedSubclassId=nextSubclassId;scheduleStaticSave()}
       syncCatalogFeatures([...data.features,...data.subclassFeatures.filter(feature=>!unavailable&&feature.subclass_id===subclass?.id)]
-        .filter(feature=>level!==null&&feature.level<=level),level);
+        .filter(feature=>level!==null&&feature.level<=level),level,item.id,nextSubclassId);
+      classEdited=classNameEdited=false;
     }
     if(document.activeElement===subclassInput._richEditor){
       catalogSuggestions(subclassInput,data.subclasses,sub=>{
@@ -2806,9 +3020,15 @@ classInput.addEventListener('input',event=>{
   if(!event.isComposing)showClassSuggestions();
 });
 subclassInput._richEditor.addEventListener('focus',scheduleClassRules);
-for(const input of [classInput,levelInput,subclassInput])input.addEventListener('input',event=>{
-  if(!event.isComposing)scheduleClassRules();
-});
+for(const input of [classInput,levelInput,subclassInput]){
+  input.addEventListener('input',event=>{
+    classEdited=true;
+    if(input===classInput)classNameEdited=true;
+    if(!event.isComposing)scheduleClassRules();
+  });
+  input.addEventListener('change',scheduleClassRules);
+  input._richEditor.addEventListener('blur',()=>{if(classEdited)scheduleClassRules()});
+}
 
 updateDerived();
 markEmptySpells();
@@ -2823,4 +3043,7 @@ markEmptySpells();
 <script src="js/cloud.js"></script>
 <script src="js/sharing.js"></script>
 <script src="js/editor-storage.js"></script>
+<link rel="stylesheet" href="css/dice.css">
+<script src="js/dice-model.js"></script>
+<script src="js/dice.js"></script>
 </body></html>

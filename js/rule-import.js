@@ -16,20 +16,48 @@ const RuleImport=(()=>{
   const group=kind=>kind==='species'?'race':['feature','subfeature','option'].includes(kind)?'classFeatures':'other';
   const itemKinds={weapon:'武器',armor:'护甲',item:'魔法物品'};
   const clean=v=>String(v??'').trim();
+  // Both editions use the same pairs. These keys come from the class pages'
+  // 豁免熟练 / 豁免 rows, which are not included in the compact search index.
+  const savePairs={
+    barbarian:'str con',fighter:'str con',pugilist:'str con',ranger:'str dex',monk:'str dex',
+    bard:'dex cha',gunslinger:'dex cha',rogue:'dex int',monsterhunter:'dex int',bloodhunter:'dex int',
+    artificer:'con int',magus:'con int',sorcerer:'con cha',kindred:'con cha',illrigger:'con cha',
+    druid:'int wis',wizard:'int wis',cleric:'wis cha',paladin:'wis cha',warlock:'wis cha',warlord:'wis cha'
+  };
+  function syncSaves(ranks,previous,classId){
+    const key=classId.replace(/:2014$/,'');
+    const manual=Array.isArray(previous?.manual)?previous.manual:[];
+    const granted=[];
+    for(const ability of ['str','dex','con','int','wis','cha']){
+      if(manual.includes(ability))continue;
+      if(previous?.granted?.includes(ability)&&ranks[ability]===1)ranks[ability]=0;
+      if(!ranks[ability]&&Object.hasOwn(savePairs,key)&&savePairs[key].split(' ').includes(ability)){
+        ranks[ability]=1;
+        granted.push(ability);
+      }
+    }
+    return {classId,granted,manual};
+  }
+  function retired(entry,clazz,sub,level){
+    if(!entry.ruleFeature||typeof entry.creator!=='string')return false;
+    const parent=entry.creator;
+    return (parent.startsWith('class:')||parent.startsWith('subclass:'))&&
+      (parent!=='class:'+clazz&&parent!=='subclass:'+sub||level!==null&&entry.requiredLevel>level);
+  }
   function item(r){
     const f=r.fields;
     const meta=r.kind==='item'?[f.类别,f.稀有度,f.同调==='是'?'需同调':'',f.同调条件].filter(Boolean).join(' · '):'';
-    return {ruleId:r.id,kind:itemKinds[r.kind],name:r.zh,quantity:1,source:r.book,
+    return {creator:'rulebook',ruleId:r.id,kind:itemKinds[r.kind],name:r.zh,quantity:1,source:r.book,
       description:[meta,r.body].filter(Boolean).join('\n'),open:false};
   }
   function feature(r,level){
     const f=r.fields;
     const uses=String(f.分级使用次数||'').split(';').map(v=>v.split(':')).filter(([at,n])=>n&&Number(at)<=Number(level));
-    return {ruleId:r.id,name:r.zh,maxUses:uses.at(-1)?.[1]||f.使用次数||'',description:r.body,open:false};
+    return {creator:'rulebook',ruleId:r.id,name:r.zh,maxUses:uses.at(-1)?.[1]||f.使用次数||'',description:r.body,open:false};
   }
   function spell(r,library){
     const s=library.spell(r);
-    return {name:s.name,school:s.school,components:s.components,ritual:s.ritual,concentration:s.concentration,
+    return {creator:'rulebook',name:s.name,school:s.school,components:s.components,ritual:s.ritual,concentration:s.concentration,
       duration:s.duration||'',description:s.description,prepared:false,alwaysPrepared:false,
       ruleRef:{id:s.id,ruleset:s.ruleset,source:s.source,sourceType:s.sourceType}};
   }
@@ -85,7 +113,7 @@ const RuleImport=(()=>{
         identity.subclassId=sub?oldId(sub.id):'';
       }
       if((switched&&(oldClass||oldSub))||(sub&&oldSub&&oldSub!==sub.zh))
-        warnings.push('按当前等级更新职业特性。保留手写条目、已修改的描述和手动导入的特性。');
+        warnings.push('将移除不再符合职业或等级的自动特性，保留手写和手动导入的条目。');
       if(base.pack)packs.add(base.pack);
       if(sub?.pack)packs.add(sub.pack);
       identity.resourcePacks=['2014','2024','third'].filter(p=>packs.has(p));
@@ -116,13 +144,24 @@ const RuleImport=(()=>{
         const entries=card.featureEntries??={};
         const list=entries[group(r.kind)]??=[];
         const automatic=list.find(x=>x.ruleFeature===oldId(r.id));
-        if(automatic){automatic.ruleId=r.id;delete automatic.ruleFeature}
+        if(automatic){
+          automatic.ruleId=r.id;automatic.creator='rulebook';
+          delete automatic.ruleFeature;delete automatic.requiredLevel;
+          changes.push('保留独立条目 '+r.zh);
+        }
         append(list,r,feature(r,level),x=>x.ruleId===r.id||
           (!x.ruleId&&!x.ruleFeature&&clean(x.name)===r.zh));
       }
     }
     // Mirror the editor's level-based catalog on the saved copy. An explicit mark
     // is kept even below its normal level, and takes precedence over an auto entry.
+    if(base){
+      const ranks=(card.proficiencies??={}).savingThrows??={};
+      const automation=card.automation??={};
+      automation.classSaves=syncSaves(ranks,automation.classSaves,oldId(base.id));
+      const list=card.featureEntries?.classFeatures;
+      if(list)card.featureEntries.classFeatures=list.filter(x=>!retired(x,oldId(base.id),identity.subclassId,level));
+    }
     if(base&&level!==null){
       const parents=[base.id];
       if(identity.subclassId)parents.push('subclass:'+identity.subclassId);
@@ -137,7 +176,7 @@ const RuleImport=(()=>{
       const changing=oldClass!==base.zh||(priorClass&&priorClass!==base.id)||oldSub!==clean(identity.subclassName);
       if(changing){
         entries.classFeatures=list.filter(x=>{
-          if(!x.ruleFeature||active.has(x.ruleFeature))return true;
+          if(!x.ruleFeature||x.creator||active.has(x.ruleFeature))return true;
           const r=ids.get('feature:'+x.ruleFeature)||ids.get('subfeature:'+x.ruleFeature);
           if(!r||!(r.parent_id===priorClass||r.parent_id===priorSub||ids.get(r.parent_id)?.zh===oldClass))return true;
           required.add(r);
@@ -154,6 +193,7 @@ const RuleImport=(()=>{
         required.add(r);
         const value=feature(r,level);
         delete value.ruleId;value.ruleFeature=oldId(r.id);
+        value.creator=r.parent_id;value.requiredLevel=r.level;
         entries.classFeatures.push(value);count++;
       }
       if(count)changes.push('按 '+level+' 级补入 '+count+' 项职业特性');
@@ -188,6 +228,6 @@ const RuleImport=(()=>{
     for(const id of ids)values.delete(id);
     store(values);
   }
-  return {key,targets,eligible,item,group,feature,plan,marks,toggle,remove};
+  return {key,targets,eligible,item,group,feature,plan,marks,toggle,remove,syncSaves,retired};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=RuleImport;

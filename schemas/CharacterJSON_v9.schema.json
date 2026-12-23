@@ -186,6 +186,7 @@
           },
           "additionalProperties": true
         },
+        "damageResistances": { "type": "string" },
         "passiveInvestigationInsight": {
           "type": "string"
         }
@@ -575,7 +576,7 @@
               "name": {"type": "string"},
               "nameHTML": {"type": "string"},
               "kind": {"type": "string"},
-              "quantity": {"type": "integer", "minimum": 0},
+              "quantity": {"oneOf":[{"type":"integer","minimum":0},{"type":"string"}]},
               "description": {"type": "string"},
               "richHTML": {"type": "string"},
               "ruleId": {"type": "string"},

@@ -85,6 +85,38 @@ test('subclass implies the parent, syncs only eligible levels, and keeps edited 
   assert.throws(()=>plan(source,[row('monster:wolf','狼')]),/无法读取/);
   assert.equal(bridge.eligible('term'),false);
 });
+test('auto entries track their class, subclass and level, explicitly requested entries are independent',()=>{
+  const a=plan(fixture(),[moon]).card;
+  const [manual,auto,sub]=a.featureEntries.classFeatures;
+  assert.equal(auto.creator,'class:druid');
+  assert.equal(sub.creator,'subclass:moon');
+  assert.ok(!bridge.retired(manual,'fighter','',1));
+  assert.ok(bridge.retired(auto,'druid','moon',1));
+  assert.ok(bridge.retired(sub,'druid','',4));
+  assert.ok(!bridge.retired(auto,'druid','',4));
+  const b=plan(a,[shape]).card;
+  assert.equal(b.featureEntries.classFeatures[1].creator,'rulebook');
+  const c=plan(b,[fighter]).card;
+  assert.ok(c.featureEntries.classFeatures.some(x=>x.ruleId===shape.id));
+  assert.ok(!c.featureEntries.classFeatures.some(x=>x.ruleFeature==='lunar'));
+  a.identity.level='1';
+  assert.deepEqual(plan(a,[moon]).card.featureEntries.classFeatures,[manual]);
+});
+test('class saving throw grants are reversible and respect manually selected ranks',()=>{
+  const ranks={str:2,wis:1};
+  const auto=bridge.syncSaves(ranks,null,'fighter:2014');
+  assert.deepEqual(auto.granted,['con']);
+  assert.equal(ranks.con,1);
+  const next=bridge.syncSaves(ranks,auto,'wizard');
+  assert.deepEqual(ranks,{str:2,wis:1,con:0,int:1});
+  ranks.int=0;next.manual=['int'];
+  bridge.syncSaves(ranks,next,'druid');
+  assert.equal(ranks.int,0);
+  assert.equal(ranks.str,2);
+  const card=plan(fixture(),[druid]).card;
+  assert.deepEqual(card.proficiencies.savingThrows,{int:1,wis:1});
+  assert.deepEqual(plan(card,[fighter]).card.proficiencies.savingThrows,{int:0,wis:0,str:1,con:1});
+});
 test('repeated imports keep player quantities, edited spell text, and used counters',()=>{
   const set=[spell,shape,feat,...gear];
   const a=plan(fixture(),set).card;

@@ -14,11 +14,11 @@ function createSheetFormulas(){
   };
 
   // Parse a complete expression, never a numeric prefix of a label or dice roll.
-  function evaluate(raw,lookup=()=>null){
+  function evaluate(raw,lookup=()=>null,rollDice=null){
     if(raw==null||String(raw).length>256)return null;
     const text=normalize(raw).replace(/^=\s*/,'');
     if(literal.test(text))return valid(Number(text))?Number(text):null;
-    const tokens=text.toLowerCase().match(/\d+(?:\.\d*)?|\.\d+|@[a-z]+|[^\s]/g);
+    const tokens=text.toLowerCase().match(/\d*d\d+|\d+(?:\.\d*)?|\.\d+|@[a-z]+|[^\s]/g);
     if(!tokens||tokens.length>160)return null;
     let pos=0;
     function factor(depth){
@@ -31,6 +31,11 @@ function createSheetFormulas(){
       if(token==='('){
         const value=sum(depth+1);
         return tokens[pos++]===')'?value:null;
+      }
+      if(rollDice&&/^\d*d\d+$/.test(token)){
+        const [count,sides]=token.split('d');
+        const value=rollDice(Number(count||1),Number(sides));
+        return valid(value)?value:null;
       }
       if(/^@(pb|str|dex|con|int|wis|cha)$/.test(token)){
         const value=lookup(token.slice(1));

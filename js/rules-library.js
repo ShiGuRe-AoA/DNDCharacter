@@ -355,6 +355,7 @@ if(typeof document!=='undefined'&&document.querySelector('#core .identity')&&!do
       opts(kind,'全部词条',[...RuleLibrary.labels].filter(([k])=>available.has(k)));
       // Loading a package only changes the lookup provider. No writes to the card here.
       reset(false);
+      if(classEdited)scheduleClassRules();
     }
     async function load(){
       const version=++requestVersion;
@@ -490,15 +491,15 @@ if(typeof document!=='undefined'&&document.querySelector('#core .identity')&&!do
           });
         }
       }
-      if(r.kind==='monster')button('添加为召唤物',()=>{createSummonCard(RuleLibrary.summon(r));done('已添加 '+r.zh)});
+      if(r.kind==='monster')button('添加为召唤物',()=>{createSummonCard({...RuleLibrary.summon(r),creator:'rulebook',ruleId:r.id});done('已添加 '+r.zh)});
       if(['item','weapon','armor'].includes(r.kind)){
         button('加入背包',()=>{
           createInventoryEntry(RuleImport.item(r));
           done('已将「'+r.zh+'」加入背包');
         });
         if(r.kind==='weapon')button('填入空白攻击栏',()=>{
-          const tr=[...document.querySelectorAll('[data-attack-row]')].find(row=>[...row.querySelectorAll('input')].every(x=>!x.value.trim()));
-          if(!tr){toast('没有空白攻击栏，已保留原有攻击。');return}
+          const tr=[...document.querySelectorAll('[data-attack-row]')].find(row=>[...row.querySelectorAll('input')].every(x=>!x.value.trim()))||addAttackRow();
+          tr.dataset.creator='rulebook';tr.dataset.ruleId=r.id;
           const inputs=tr.querySelectorAll('input');
           write(inputs[0],r.zh);write(inputs[2],f.伤害);write(inputs[3],[f.词条,f.精通].filter(Boolean).join(' · '));
           done('已填写武器，请核对攻击加值');
