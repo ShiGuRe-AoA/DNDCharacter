@@ -18,7 +18,7 @@ test('reader deep links preserve the pack scope, Chinese filters, and explicit e
   assert.equal(book.address({packs:['2024'],entry:'spell:light'}),'#entry=spell%3Alight');
 });
 
-test('combine text and index hits without duplication, filter locally, keep both handbooks first',()=>{
+test('combine text and index hits without duplication, keeping 2024 expansions before the 2014 handbook',()=>{
   const make=(id,pack,priority,zh)=>({
     id:'term:'+id,kind:'term',category:'规则术语',zh,en:'',method:'',pack,priority,
     book:priority===0?'手册':'补充',fields:{},source_group:'',edition:pack
@@ -30,12 +30,73 @@ test('combine text and index hits without duplication, filter locally, keep both
   const text=new Set(['term:c','term:d','term:missing']);
   const saved=new Set(['term:a','term:d']);
   const search=options=>book.results(lib,{...book.state(''),q:'光照',...options},saved,text);
-  assert.deepEqual(ids(search().subset),['term:d','term:c','term:b','term:a']);
+  assert.deepEqual(ids(search().subset),['term:d','term:b','term:c','term:a']);
   assert.deepEqual(ids(search({book:'补充'}).subset),['term:b','term:a']);
   assert.deepEqual(ids(search({saved:true}).subset),['term:d','term:a']);
   assert.equal(search({kind:'monster'}).counts.get('term'),4);
   assert.equal(search({kind:'monster'}).subset.length,0);
-  assert.deepEqual(ids(search({q:''}).subset),['term:d','term:c','term:b','term:a']);
+  assert.deepEqual(ids(search({q:''}).subset),['term:d','term:b','term:c','term:a']);
+});
+
+test('reader categories keep the original URLs and accept old and new category names',()=>{
+  assert.deepEqual(book.kinds.map(([,title])=>title),[
+    '全部词条','职业','子职业','法术','专长','背景','种族与血统','职业选项','武器',
+    '护甲','魔法物品','生物','职业特性','子职业特性','规则术语','黑暗赠礼','职业特性与信条'
+  ]);
+  assert.ok(book.kinds.every(([,,icon])=>icon));
+  assert.equal(book.labels.get(book.state('#kind=monster').kind),'生物');
+  const lib=catalog(row('monster:fox','狐狸',{category:'怪物'}),row('lore:vow','誓言',{category:'职业设定与信条'}));
+  for(const q of ['生物','怪物'])assert.equal(lib.find(q)[0].id,'monster:fox');
+  for(const q of ['职业特性与信条','职业设定与信条'])assert.equal(lib.find(q)[0].id,'lore:vow');
+});
+
+function row(id,zh,overrides={}){
+  return {id,kind:id.split(':')[0],zh,en:'',pack:'2024',priority:0,edition:'2024',method:'',
+    fields:{},category:'',book:'玩家手册2024',source_group:'',...overrides};
+}
+const catalog=(...records)=>rules.build({schema:'dnd-local-rules',version:2,records},{remote:true});
+const legacy={pack:'2014',edition:'2014',book:'玩家手册2014'};
+const third={pack:'third',priority:2,book:'第三方'};
+function ordered(lib,kind){
+  const names=rows=>rows.map(r=>r.zh);
+  const standalone=names(book.results(lib,{...book.state(''),kind},new Set()).subset);
+  assert.deepEqual(names(lib.find('',{kind})),standalone);
+  return standalone;
+}
+
+test('spells use level then first listed class, source and Chinese name, with one row per spell',()=>{
+  const spell=(id,zh,level,职业,extra)=>row('spell:'+id,zh,{level,fields:{职业,学派:'塑能'},...extra});
+  const lib=catalog(spell('a','丙',1,'法师'),spell('b','丁',0,'术士'),spell('c','甲',0,'法师',legacy),
+    spell('d','乙',0,'德鲁伊、法师',third),spell('e','冰',0,'法师',{priority:1}),spell('f','暗',0,'法师',{priority:1}));
+  assert.deepEqual(ordered(lib,'spell'),['乙','暗','冰','甲','丁','丙']);
+  assert.deepEqual([...lib.rows].sort(lib.orderFor('spell','class:wizard')).map(r=>r.zh),['丁','暗','冰','甲','乙','丙']);
+});
+
+test('subclasses and options resolve their base class across editions and subclass parents',()=>{
+  const lib=catalog(row('class:wizard','法师',{fields:{生命骰:'d6'}}),
+    row('subclass:a','幻术师',{parent_id:'class:wizard'}),
+    row('subclass:b','月亮结社',{...third,parent_id:'class:druid:2014'}),
+    row('option:a','幻术',{parent_id:'class:wizard'}),
+    row('option:b','变形',{...third,parent_id:'subclass:b'}));
+  assert.deepEqual(ordered(lib,'subclass'),['月亮结社','幻术师']);
+  assert.deepEqual(ordered(lib,'option'),['变形','幻术']);
+  assert.equal(lib.className(lib.ids.get('option:b')),'德鲁伊');
+});
+
+test('rarities and feat groups precede book rank, and backgrounds stay together by exact source book',()=>{
+  const groupNames=['起源专长','通用专长','战斗风格专长','传奇恩惠专长','塔莎专长'];
+  const rarities=['普通','非普通','珍稀','极珍稀','传说','神器','独特','多种稀有度'];
+  const lib=catalog(
+    ...groupNames.map((分组,i)=>row('feat:'+i,分组,{fields:{分组},...(!i?third:{})})).reverse(),
+    row('feat:new','起源新版',{fields:{分组:'起源专长'}}),row('feat:missing','未分组'),
+    ...rarities.map((稀有度,i)=>row('item:'+i,稀有度,{fields:{稀有度},...(!i?third:{})})).reverse(),
+    row('item:old','普通旧版',{fields:{稀有度:'普通'},...legacy}),
+    row('background:a','阿甲',{book:'北方',priority:1}),row('background:b','海员',{book:'安城',priority:1}),
+    row('background:c','城卫',{book:'安城',priority:1}),row('background:d','书吏',legacy),
+    row('background:e','游民'));
+  assert.deepEqual(ordered(lib,'feat'),['起源新版',...groupNames,'未分组']);
+  assert.deepEqual(ordered(lib,'item'),['普通旧版',...rarities]);
+  assert.deepEqual(ordered(lib,'background'),['游民','城卫','海员','阿甲','书吏']);
 });
 
 test('class tables flatten split spell-slot headers and challenge ratings sort by value',()=>{

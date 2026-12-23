@@ -2,34 +2,31 @@
 
 // Helpers shared with the unit tests. The page uses the editor's RuleLibrary index.
 const Rulebook = (() => {
-  const kinds = [
-    ['','全部词条','M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'],
-    ['class','职业','M20 3Q4 2 5 16Q19 20 20 3ZM3 21l12-12'],
-    ['spell','法术','M11 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2zM19 2v5M16.5 4.5h5'],
-    ['monster','怪物','M6 11Q2 6 3 3l5 4 4-2 4 2 5-4q1 3-3 8l-1 6-5 4-5-4zM8 12l1.5 1m5 0 1.5-1m-5 5h2'],
-    ['item','魔法物品','M7 4h10l5 6-10 11L2 10zM2 10h20M7 4l5 17 5-17'],
-    ['feat','专长','M12 3l3 6 6 1-4.5 4.5 1 6L12 18l-5.5 2.5 1-6L3 10l6-1z'],
-    ['species','种族与血统','M16 20q-6 1-8-4Q3 13 3 4q9 2 11 6M19 3v5c0 3-2 4-4 5m-7-3 10 11'],
-    ['background','背景','M6 4h12a2 2 0 0 1 2 2v11H8v1a2 2 0 0 1-4 0V6a2 2 0 0 1 4 0v11m2 4h8a2 2 0 0 0 2-2v-2M11 8h6m-6 4h4'],
-    ['term','规则术语','M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14'],
-    ['weapon','武器','M21 3l-1 6-11 9-3-3L15 4zM4 12l8 8M3 21l4-4'],
-    ['armor','护甲','M12 3l8 3v5q0 6-8 10-8-4-8-10V6zM12 7v10'],
-    ['subclass','子职业','M6 3v15q0 2 2 2h7M6 8h10M13 5l3 3-3 3m0 6 3 3-3 3'],
-    ['feature','职业特性','M4 18q1-9 13-15h4l-1 7-5 1 3 2q-5 5-13 6M3 22l12-12'],
-    ['subfeature','子职业特性','M12 20V9M4 3q8 0 8 7Q4 10 4 3ZM20 8q-8 0-8 7 8 0 8-7ZM7 21h10'],
-    ['option','职业选项','M4 4h16v16H4zM8 12l3 3 6-7'],
-    ['lore','职业设定与信条','M6 3v18M6 5q3-2 7 0t7 0v10q-3 2-7 0t-7 0'],
-    ['gift','黑暗赠礼','M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12ZM17 4v6m-3-3h6']
-  ];
-  const labels = new Map(kinds.map(([k,title])=>[k,title]));
+  const library=typeof module!=='undefined'&&module.exports?require('./rules-library.js'):RuleLibrary;
+  const {collate,rank:priority,byFeatGroup,byRarity}=library;
+  const labels=new Map([['','全部词条'],...library.labels]);
+  const icons={
+    '':'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+    class:'M20 3Q4 2 5 16Q19 20 20 3ZM3 21l12-12',
+    spell:'M11 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2zM19 2v5M16.5 4.5h5',
+    monster:'M6 11Q2 6 3 3l5 4 4-2 4 2 5-4q1 3-3 8l-1 6-5 4-5-4zM8 12l1.5 1m5 0 1.5-1m-5 5h2',
+    item:'M7 4h10l5 6-10 11L2 10zM2 10h20M7 4l5 17 5-17',
+    feat:'M12 3l3 6 6 1-4.5 4.5 1 6L12 18l-5.5 2.5 1-6L3 10l6-1z',
+    species:'M16 20q-6 1-8-4Q3 13 3 4q9 2 11 6M19 3v5c0 3-2 4-4 5m-7-3 10 11',
+    background:'M6 4h12a2 2 0 0 1 2 2v11H8v1a2 2 0 0 1-4 0V6a2 2 0 0 1 4 0v11m2 4h8a2 2 0 0 0 2-2v-2M11 8h6m-6 4h4',
+    term:'M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14',
+    weapon:'M21 3l-1 6-11 9-3-3L15 4zM4 12l8 8M3 21l4-4',
+    armor:'M12 3l8 3v5q0 6-8 10-8-4-8-10V6zM12 7v10',
+    subclass:'M6 3v15q0 2 2 2h7M6 8h10M13 5l3 3-3 3m0 6 3 3-3 3',
+    feature:'M4 18q1-9 13-15h4l-1 7-5 1 3 2q-5 5-13 6M3 22l12-12',
+    subfeature:'M12 20V9M4 3q8 0 8 7Q4 10 4 3ZM20 8q-8 0-8 7 8 0 8-7ZM7 21h10',
+    option:'M4 4h16v16H4zM8 12l3 3 6-7',
+    lore:'M6 3v18M6 5q3-2 7 0t7 0v10q-3 2-7 0t-7 0',
+    gift:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12ZM17 4v6m-3-3h6'
+  };
+  const kinds=[...labels].map(([kind,title])=>[kind,title,icons[kind]]);
   const packs = ['2014','2024','third'];
-  const collate = new Intl.Collator('zh-CN',{numeric:true});
   const nameKey = value => String(value||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
-  const priority = r => r.pack==='third'?2:r.priority??0;
-  const compare = (a,b) => priority(a)-priority(b) || b.edition.localeCompare(a.edition) || collate.compare(a.zh,b.zh);
-  const byCategory = new Map(kinds.map(([k],i)=>[k,i]));
-  const browseOrder = (a,b) => priority(a)-priority(b) || byCategory.get(a.kind)-byCategory.get(b.kind) ||
-    (Number(b.id==='class:druid')-Number(a.id==='class:druid')) || compare(a,b);
   function numericTier(value){
     const [n,d=1]=value.split('/');
     return Number(n)/Number(d);
@@ -73,15 +70,15 @@ const Rulebook = (() => {
     const counts=new Map([['',scoped.length]]);
     for(const r of scoped)counts.set(r.kind,(counts.get(r.kind)||0)+1);
     const subset=filters.kind?scoped.filter(r=>r.kind===filters.kind):scoped;
-    if(!filters.q)subset.sort(browseOrder);
+    if(!filters.q)subset.sort(lib.orderFor(filters.kind,filters.facets?.[1]));
     return {counts,subset};
   }
-  return {kinds,labels,packs,state,address,tableRows,compare,collate,nameKey,results,priority,numericTier};
+  return {kinds,labels,packs,state,address,tableRows,collate,nameKey,results,priority,numericTier,byFeatGroup,byRarity};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Rulebook;
 
 if(typeof document!=='undefined')(() => {
-  const {kinds,labels,state,address,compare,collate,nameKey,priority}=Rulebook;
+  const {kinds,labels,state,address,collate,nameKey,priority}=Rulebook;
   const $=id=>document.getElementById(id);
   const query=$('query'),book=$('book'),kind=$('kind'),full=$('full'),reader=$('reader'),list=$('results'),entry=$('entry');
   const packInputs=[...document.querySelectorAll('#packs input')];
@@ -155,7 +152,7 @@ if(typeof document!=='undefined')(() => {
     const btn=button('',()=>selectKind(k));
     const num=node('span','–','number');btn.append(icon('',path),node('span',label),num);
     btn.dataset.kind=k;
-    if(['weapon','subclass'].includes(k))$('categories').append(node('hr'));
+    if(['weapon','feature'].includes(k))$('categories').append(node('hr'));
     $('categories').append(btn);categories.set(k,{btn,num});
     kind.add(new Option(label,k));
   }
@@ -181,7 +178,7 @@ if(typeof document!=='undefined')(() => {
       spell:[['全部环阶',tier,v=>v==='0'?'戏法':v+' 环'],['施法职业',r=>r.classes||[],id=>{const c=lib.ids.get(id);return c.zh+' '+c.edition}]],
       monster:[['挑战等级',field('挑战等级')],['全部体型',field('体型')]],
       item:[['全部稀有度',field('稀有度')],['全部类别',field('类别')]],
-      subclass:[['所属职业',parent]],feature:[['所属职业',parent],level],subfeature:[['所属子职业',parent],level],
+      subclass:[['所属职业',lib.className]],feature:[['所属职业',parent],level],subfeature:[['所属子职业',parent],level],
       term:[['术语分组',field('分组')]],feat:[['专长分组',field('分组')]],option:[['选项分组',field('分组')]],
       weapon:[['精通属性',field('精通')]],species:[['全部体型',field('体型')]]
     };
@@ -191,12 +188,14 @@ if(typeof document!=='undefined')(() => {
     for(const [i,[name,get,label]] of (presets[filters.kind]||[]).entries()){
       const keys=[...new Set(pool.flatMap(get).filter(Boolean))];
       const values=keys.filter(v=>name!=='施法职业'||lib.ids.has(v)).map(v=>[v,label?label(v):v]);
-      values.sort((a,b)=>collate.compare(a[1],b[1]));
       if(name==='全部环阶'||name==='挑战等级')values.sort((a,b)=>Rulebook.numericTier(a[0])-Rulebook.numericTier(b[0]));
-      if(name==='全部稀有度'){
-        const order=['普通','非普通','珍稀','极珍稀','传说','神器','独特','多种稀有度'];
-        values.sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
-      }
+      else if(name==='全部稀有度')values.sort((a,b)=>Rulebook.byRarity(a[0],b[0]));
+      else if(name==='专长分组')values.sort((a,b)=>Rulebook.byFeatGroup(a[0],b[0]));
+      else if(name==='施法职业')values.sort(([a],[b])=>{
+        const x=lib.ids.get(a),y=lib.ids.get(b);
+        return collate.compare(x.zh,y.zh)||priority(x)-priority(y);
+      });
+      else values.sort((a,b)=>collate.compare(a[1],b[1]));
       if(!values.length){filters.facets[i]='';continue}
       const select=node('select');select.setAttribute('aria-label',name);
       filters.facets[i]=option(select,name,values,filters.facets[i]);
@@ -208,9 +207,19 @@ if(typeof document!=='undefined')(() => {
     return checks;
   }
   const tierText=r=>r.level==null?'':r.kind==='spell'?(r.level===0?'戏法':r.level+' 环'):r.level+' 级';
-  function subline(r){
+  function subline(r,inResults=false){
     const f=r.fields,par=lib.ids.get(r.parent_id);
-    return [tierText(r),r.kind==='spell'?f.学派:r.kind==='monster'?'CR '+f.挑战等级:r.kind==='item'?f.稀有度:par?.zh,r.book].filter(Boolean).join(' · ');
+    let detail=par?.zh;
+    if(r.kind==='spell'){
+      const showClass=inResults&&filters.kind==='spell'&&!filters.facets[1];
+      const caster=showClass?lib.className(r)+(/[、,，]/.test(f.职业)?'等':''):'';
+      detail=[caster,f.学派].filter(Boolean).join(' · ');
+    }
+    if(r.kind==='monster')detail='CR '+f.挑战等级;
+    if(r.kind==='item')detail=f.稀有度;
+    if(r.kind==='feat')detail=f.分组;
+    if(r.kind==='subclass'||r.kind==='option')detail=lib.className(r);
+    return [tierText(r),detail,r.book].filter(Boolean).join(' · ');
   }
   function link(r){
     const el=node('a');
@@ -231,8 +240,8 @@ if(typeof document!=='undefined')(() => {
       const r=matched[shown],el=link(r),line=node('span',null,'line'),name=node('b',r.zh);
       if(saved.has(r.id)){const pin=icon('bookmark');pin.classList.add('pinned');name.append(pin)}
       const version=r.pack==='third'?'第三方':'DND'+r.pack;
-      line.append(name,node('span',filters.kind?version:r.category,'type'));
-      el.append(line,node('small',subline(r)));
+      line.append(name,node('span',filters.kind?version:labels.get(r.kind),'type'));
+      el.append(line,node('small',subline(r,true)));
       if(active===r)el.setAttribute('aria-current','true');
       list.append(el);
     }
@@ -243,9 +252,9 @@ if(typeof document!=='undefined')(() => {
   }
   function render(){
     if(!lib)return;
+    const checks=facets();
     const subset=Rulebook.results(lib,filters,saved,fullHits);
     counts=subset.counts;
-    const checks=facets();
     matched=subset.subset.filter(r=>checks.every(fn=>fn(r)));
     for(const [k,{btn,num}] of categories){
       btn.setAttribute('aria-pressed',String(k===filters.kind));num.textContent=count(counts.get(k)||0);
@@ -414,7 +423,7 @@ if(typeof document!=='undefined')(() => {
       if(!groups.has(name))groups.set(name,[]);
       groups.get(name).push(target);
     };
-    for(const c of lib.children.get(r.id)||[])add(c.category,c);
+    for(const c of lib.children.get(r.id)||[])add(labels.get(c.kind),c);
     for(const id of r.classes||[])add('适用职业',lib.ids.get(id));
     for(const c of lib.rows){
       if(r.kind==='class'&&c.classes?.includes(r.id))add('法术',c);
@@ -440,7 +449,7 @@ if(typeof document!=='undefined')(() => {
     for(const [name,kids] of groups){
       sections.set(name,()=>{
         const section=node('div',null,'related');
-        const sorted=[...kids].sort((a,b)=>priority(a)-priority(b)||(a.level??0)-(b.level??0)||compare(a,b));
+        const sorted=[...kids].sort(lib.related);
         for(const child of sorted){
           const el=link(child);
           el.append(node('span',child.zh),node('small',subline(child)));section.append(el);
@@ -493,7 +502,7 @@ if(typeof document!=='undefined')(() => {
       mode(true);$('back').querySelector('span').textContent=history.state?.fromEntry?'返回上页':'返回列表';
       $('back').focus({preventScroll:true});
     }
-    $('type-badge').textContent=[r.category,tierText(r)].filter(Boolean).join('　/　');
+    $('type-badge').textContent=[labels.get(r.kind),tierText(r)].filter(Boolean).join('　/　');
     saveLabel();
     entry.append(node('h2',r.zh));
     if(r.en)entry.append(node('span',r.en,'english'));

@@ -9,14 +9,16 @@ function record(id,pack,priority,extra={}){
     zh:'火球术',en:'Fireball',body:'说明',book:'测试来源',source_group:'测试分组',
     method:'原库正文',fields:{学派:'塑能',材料:'M*'},level:3,...extra};
 }
-const records=[record('spell:t','third',2),record('spell:ext','2024',1),record('spell:p','2014',0),record('spell:n','2024',0)];
+const records=[record('spell:t','third',2),record('spell:ext','2024',1),record('spell:p','2014',0),
+  record('spell:oldext','2014',1),record('spell:n','2024',0)];
 const provider=selected=>library.build({schema:'dnd-local-rules',version:2,records},{selected});
 test('all eight checkbox combinations filter before ranking, including none',()=>{
   const packs=['2014','2024','third'];
   for(let flags=0;flags<8;flags++){
     const selected=packs.filter((p,n)=>flags&(1<<n));
     const lib=provider(selected);
-    const expected=[...records].filter(r=>selected.includes(r.pack)).sort((a,b)=>a.priority-b.priority||b.edition.localeCompare(a.edition));
+    const expected=['spell:n','spell:ext','spell:p','spell:oldext','spell:t']
+      .map(id=>records.find(r=>r.id===id)).filter(r=>selected.includes(r.pack));
     assert.deepEqual(lib.find('火球术').map(r=>r.id),expected.map(r=>r.id));
     assert.deepEqual(lib.spells('fireball').map(r=>r.id),expected.map(r=>library.oldId(r)));
     assert.ok(lib.spells('火球术').every(r=>r.components.material));

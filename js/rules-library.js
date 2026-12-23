@@ -2,7 +2,15 @@
 
 // The optional local package is plain JSON. Only text and validated numbers enter the sheet.
 const RuleLibrary = (() => {
-  const kinds = new Set(['spell','class','subclass','feature','subfeature','feat','option','lore','species','background','term','gift','monster','item','armor','weapon']);
+  // Both readers use the same stable record keys and visible directory order.
+  const labels = new Map([
+    ['class','职业'],['subclass','子职业'],['spell','法术'],['feat','专长'],
+    ['background','背景'],['species','种族与血统'],['option','职业选项'],
+    ['weapon','武器'],['armor','护甲'],['item','魔法物品'],['monster','生物'],
+    ['feature','职业特性'],['subfeature','子职业特性'],['term','规则术语'],
+    ['gift','黑暗赠礼'],['lore','职业特性与信条']
+  ]);
+  const categoryIndex=new Map([...labels.keys()].map((k,i)=>[k,i]));
   const abilities = ['力量','敏捷','体质','智力','感知','魅力'];
   const key = s => String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
   const oldId = r => r.id.slice(r.id.indexOf(':')+1);
@@ -11,13 +19,72 @@ const RuleLibrary = (() => {
   const plain = o => o && typeof o==='object' && !Array.isArray(o);
   const isText = x => typeof x==='string';
   const allPacks=['2014','2024','third'];
-  const rank=r=>r.pack==='third'?2:r.priority??0;
+  const collate=new Intl.Collator('zh-CN',{numeric:true});
+  const byName=(a,b)=>collate.compare(a.zh,b.zh)||collate.compare(a.en,b.en)||a.id.localeCompare(b.id);
+  function rank(r){
+    const pack=r.pack||r.edition;
+    if(pack!=='2024'&&pack!=='2014')return 4;
+    const handbook=r.priority==null?/玩家手册|^PHB/i.test(r.book):r.priority===0;
+    return (pack==='2024'?0:2)+(handbook?0:1);
+  }
+  function groupOrder(names){
+    const order=new Map(names.map((name,i)=>[name,i]));
+    return (a,b)=>(order.get(a)??names.length)-(order.get(b)??names.length)||
+      (a&&b?collate.compare(a,b):Number(!!b)-Number(!!a));
+  }
+  const byFeatGroup=groupOrder(['起源专长','通用专长','战斗风格专长','传奇恩惠专长']);
+  const byRarity=groupOrder(['普通','非普通','珍稀','极珍稀','传说','神器','独特','多种稀有度']);
+  // A third-party subclass may be enabled without either of its official base classes.
+  const baseNames=new Map(Object.entries({
+    artificer:'奇械师',barbarian:'野蛮人',bard:'吟游诗人',cleric:'牧师',druid:'德鲁伊',
+    fighter:'战士',monk:'武僧',paladin:'圣武士',ranger:'游侠',rogue:'游荡者',
+    sorcerer:'术士',warlock:'魔契师',wizard:'法师'
+  }));
+  function readingOrder(ids){
+    const classNames=new Map();
+    function className(r){
+      if(classNames.has(r.id))return classNames.get(r.id);
+      let parent=r.parent_id||r.nativeParent;
+      const sub=ids.get(parent);
+      if(sub?.kind==='subclass')parent=sub.parent_id||sub.nativeParent;
+      // Keep one row per spell, under the first listed class. The text also covers
+      // classes with no independent entry in the selected packs.
+      if(r.kind==='spell')parent=r.classes?.[0];
+      const name=String(r.fields.职业||'').split(/[、,，]/,1)[0].trim()||ids.get(parent)?.zh||baseNames.get(parent?.split(':')[1])||'';
+      classNames.set(r.id,name);
+      return name;
+    }
+    const byClass=(a,b)=>collate.compare(className(a),className(b));
+    const bySource=(a,b)=>rank(a)-rank(b)||byName(a,b);
+    const byLevel=(a,b)=>(a.level??0)-(b.level??0);
+    const byClassThenSource=(a,b)=>byClass(a,b)||bySource(a,b);
+    const orders={
+      spell:(a,b)=>byLevel(a,b)||byClassThenSource(a,b),
+      subclass:byClassThenSource,
+      option:byClassThenSource,
+      item:(a,b)=>byRarity(a.fields.稀有度,b.fields.稀有度)||bySource(a,b),
+      feat:(a,b)=>byFeatGroup(a.fields.分组,b.fields.分组)||bySource(a,b),
+      background:(a,b)=>rank(a)-rank(b)||collate.compare(a.book,b.book)||byName(a,b)
+    };
+    const all=(a,b)=>rank(a)-rank(b)||categoryIndex.get(a.kind)-categoryIndex.get(b.kind)||
+      (orders[a.kind]||byName)(a,b);
+    function orderFor(kind,classId){
+      if(!kind)return all;
+      if(kind==='spell'&&classId)return (a,b)=>byLevel(a,b)||bySource(a,b);
+      return orders[kind]||bySource;
+    }
+    function related(a,b){
+      if(a.kind==='spell'&&b.kind==='spell')return byLevel(a,b)||bySource(a,b);
+      return rank(a)-rank(b)||byLevel(a,b)||byName(a,b);
+    }
+    return {orderFor,related,className};
+  }
   function validate(pack,remote) {
     const invalid = () => {throw new Error('请选择“林间规则包.json”格式的完整 v2 规则包。')};
     if(pack?.schema!=='dnd-local-rules'||pack.version!==2||!Array.isArray(pack.records)||(!remote&&!pack.records.length))invalid();
     const ids = new Map();
     for(const r of pack.records){
-      if(!plain(r)||!kinds.has(r.kind)||!isText(r.id)||!/^[-a-z0-9]+:[-a-z0-9:]+$/.test(r.id)||ids.has(r.id)||
+      if(!plain(r)||!labels.has(r.kind)||!isText(r.id)||!/^[-a-z0-9]+:[-a-z0-9:]+$/.test(r.id)||ids.has(r.id)||
         ![r.zh,r.en,r.category,r.book,r.edition,r.source_group,r.method].every(isText)||!r.zh||(!remote&&(!isText(r.body)||!r.body))||
         (r.pack!==undefined&&!allPacks.includes(r.pack))||
         !plain(r.fields)||!Object.values(r.fields).every(x=>isText(x)||Number.isFinite(x)))invalid();
@@ -83,7 +150,8 @@ const RuleLibrary = (() => {
         if(r.classes)r.classes=r.classes.map(activeClass).filter(Boolean);
       }
     }
-    const rows=[...ids.values()].sort((a,b)=>rank(a)-rank(b)||b.edition.localeCompare(a.edition,'en',{numeric:true})||a.zh.localeCompare(b.zh,'zh-CN'));
+    const {orderFor,related,className}=readingOrder(ids);
+    const rows=[...ids.values()].sort((a,b)=>rank(a)-rank(b)||byName(a,b));
     const params='?packs='+selected.join(',');
     async function read(r){
       if(r.body)return r;
@@ -151,14 +219,14 @@ const RuleLibrary = (() => {
           if(names.some(n=>n.startsWith(q)))score=1;
           else if(names.some(n=>n.includes(q)))score=2;
           else{
-            const extra=key([r.book,r.category,ids.get(r.parent_id)?.zh,...Object.values(r.fields)].join(' '));
+            const extra=key([r.book,r.category,labels.get(r.kind),ids.get(r.parent_id)?.zh,...Object.values(r.fields)].join(' '));
             if(!words.every(w=>names.some(n=>n.includes(w))||extra.includes(w)||(full&&key(r.body).includes(w))))continue;
             score=3;
           }
         }
         groups[score].push(r);
       }
-      return groups.flat().sort((a,b)=>rank(a)-rank(b));
+      return groups.flat().sort(q?(a,b)=>rank(a)-rank(b):orderFor(kind,classId));
     }
     function spells(q){
       const term=key(q);
@@ -173,10 +241,10 @@ const RuleLibrary = (() => {
       }
       return groups.flat().sort((a,b)=>rank(a)-rank(b)).slice(0,12).map(r=>r.body?spell(r):{...info(r),englishName:r.en,level:r.level,lookupId:r.id});
     }
-    return {ids,rows,classes,children,catalog,resolveClass,keepFeature,spells,find,read,remote,
+    return {ids,rows,classes,children,catalog,resolveClass,keepFeature,spells,find,read,remote,orderFor,related,className,
       hasFeature:id=>featureById.has(id),hasSubclass:id=>subclassParent.has(id)};
   }
-  return {build,armorClass,summon,spell,oldId};
+  return {build,armorClass,summon,spell,oldId,labels,rank,collate,byFeatGroup,byRarity};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=RuleLibrary;
 
@@ -284,7 +352,8 @@ if(typeof document!=='undefined'&&document.querySelector('#core .identity')&&!do
         select.replaceChildren(new Option(label,''));
         for(const [key,text] of values)select.add(new Option(text,key));
       };
-      opts(kind,'全部分类',new Map(lib.rows.map(r=>[r.kind,r.category])));
+      const available=new Set(lib.rows.map(r=>r.kind));
+      opts(kind,'全部词条',[...RuleLibrary.labels].filter(([k])=>available.has(k)));
       opts(source,'全部来源',[...new Set(lib.rows.map(r=>r.source_group))].map(x=>[x,x]));
       opts(edition,'全部版次',[...new Set(lib.rows.map(r=>r.edition))].sort().reverse().map(x=>[x,x]));
       opts(classFilter,'适用职业',lib.classes.map(c=>['class:'+c.id,c.name+' '+c.ruleset]));
@@ -364,7 +433,7 @@ if(typeof document!=='undefined'&&document.querySelector('#core .identity')&&!do
       control.value=value;restoreRichEditor(control);control.dispatchEvent(new Event('input',{bubbles:true}));
     }
     function done(msg){dialog.close();updateDerived();scheduleStaticSave();toast(msg)}
-    const meta=r=>[r.category,r.level==null?'':r.kind==='spell'?spellLevelLabel(r.level):r.level+' 级',lib.ids.get(r.parent_id)?.zh,r.book,r.edition].filter(Boolean).join(' · ');
+    const meta=r=>[RuleLibrary.labels.get(r.kind),r.level==null?'':r.kind==='spell'?spellLevelLabel(r.level):r.level+' 级',lib.ids.get(r.parent_id)?.zh,r.book,r.edition].filter(Boolean).join(' · ');
     function actions(r,bar){
       const button=(text,apply)=>{
         const el=make('button',text,bar.children.length?'':'rl-primary');
@@ -480,7 +549,7 @@ if(typeof document!=='undefined'&&document.querySelector('#core .identity')&&!do
       if(kids){
         const items=make('details');items.open=true;
         items.append(make('summary','相关条目 · '+kids.length));
-        for(const child of [...kids].sort((a,b)=>(a.priority-b.priority)||(a.level??0)-(b.level??0))){
+        for(const child of [...kids].sort(lib.related)){
           const link=make('button',(child.level?child.level+' 级　':'')+child.zh,'rl-link');
           link.onclick=()=>show(child,true);
           items.append(link);
