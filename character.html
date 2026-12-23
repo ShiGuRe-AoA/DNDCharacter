@@ -2,12 +2,12 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102d25">
-<title>冒险者角色卡 · 角色编辑</title>
+<title>角色编辑</title>
 <link rel="manifest" href="/manifest.webmanifest" data-pwa>
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/grove/apple-touch-icon.png" data-pwa>
 <meta name="mobile-web-app-capable" content="yes" data-pwa>
 <meta name="apple-mobile-web-app-capable" content="yes" data-pwa>
-<meta name="apple-mobile-web-app-title" content="冒险者角色卡" data-pwa>
+<meta name="apple-mobile-web-app-title" content="四叶草" data-pwa>
 <meta name="apple-mobile-web-app-status-bar-style" content="default" data-pwa>
 <script src="/js/pwa.js" defer data-pwa></script>
 <style>
@@ -640,7 +640,7 @@ if(new URLSearchParams(location.search).has("view")){
 <body>
 <div class="toolbar" aria-label="角色卡数据工具"><button type="button" id="export-json" title="导出语义化 Character JSON v9">导出 JSON</button><button type="button" class="secondary" id="import-json">读取 JSON</button><button type="button" class="secondary" id="export-fvtt-json" title="导出 Foundry VTT / D&D 5e 可导入的 Actor JSON">导出 FVTT</button><button type="button" id="export-html">导出静态 HTML</button><button type="button" id="share-card" disabled>导出查看链接</button><input type="file" id="json-file" accept="application/json,.json" hidden></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <main class="sheet">
-<header class="hero"><div><p class="eyebrow">D&amp;D · FIFTH EDITION</p><h1>冒险者角色卡</h1><p class="hero-note">记录属性、旅途与故事，陪伴角色走过每一次冒险。</p></div></header>
+<header class="hero"><div><p class="eyebrow">D&amp;D · FIFTH EDITION</p><h1>角色编辑</h1><p class="hero-note">记录属性、旅途与故事，陪伴角色走过每一次冒险。</p></div></header>
 <div class="chapter-tools">
 <nav class="rail" aria-label="章节导航"><a href="#core">核心</a><a href="#combat">战斗</a><a href="#features">特性</a><a href="#profile">档案</a><a href="#spells">法术</a></nav>
 <aside class="modifier-drawer" id="modifier-drawer" aria-label="自动计算修正"><button type="button" class="modifier-tab" id="modifier-toggle" aria-expanded="false" aria-controls="modifier-content">修正</button><div class="modifier-content" id="modifier-content"><h2>自动计算修正</h2><p class="modifier-intro">启用常见特性后，它们会参与派生数值计算；手动覆写仍然拥有最高优先级。</p><div class="modifier-list"><label class="modifier-option"><input type="checkbox" data-modifier="tough" data-save-skip><span><strong>健壮</strong><small>每个角色等级额外增加 2 点最大生命值。</small></span></label><label class="modifier-option"><input type="checkbox" data-modifier="jack-of-all-trades" data-save-skip><span><strong>万事通</strong><small>所有技能鉴定额外增加熟练加值的一半，结果向下取整。</small></span></label></div><div class="modifier-numeric-section"><h3>检定与施法修正</h3><p>这些数值只参与自动计算，留空视为 0。</p><div class="modifier-numeric-grid">
@@ -1075,7 +1075,8 @@ spellForm.addEventListener('submit',event=>{
     list.append(entry);
   }
   spellDialog.close();
-  entry.querySelector('summary').focus();
+  if(document.querySelector('#rule-library[open]'))toast('已添加法术 '+data.name);
+  else entry.querySelector('summary').focus();
   markEmptySpells();
   scheduleStaticSave();
 });

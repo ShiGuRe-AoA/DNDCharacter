@@ -267,7 +267,7 @@ const CharacterShares = (() => {
       const name = String(card.identity.name || '').trim() || '未命名角色';
       document.title = name + ' · 只读角色卡';
       sheet.querySelector('h1').textContent = name;
-      sheet.querySelector('.hero-note').textContent = '冒险者角色卡 · 只读快照';
+      sheet.querySelector('.hero-note').textContent = '角色卡只读快照';
       showDates(description, updatedAt, expiresAt);
       document.documentElement.classList.remove('view-loading');
       queueRadar();

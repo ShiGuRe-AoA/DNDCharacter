@@ -417,9 +417,15 @@ if(typeof document!=='undefined'&&document.querySelector('#core .identity')&&!do
     }
     dialog.oncancel=e=>{if(!wide.matches&&dialog.classList.contains('rl-detail')){e.preventDefault();back()}};
     for(const type of ['input','change'])dialog.addEventListener(type,e=>e.stopPropagation());
-    dialog.onclose=()=>{document.body.classList.remove('rl-open');back()};
+    const notice=document.getElementById('toast');
+    dialog.onclose=()=>{
+      toolbar.after(notice);
+      document.body.classList.remove('rl-open');back();
+    };
     trigger.onclick=()=>{
       if(document.querySelector('.sheet').inert)return;
+      // Keep card feedback (including save failures) inside the active modal.
+      dialog.append(notice);
       dialog.showModal();document.body.classList.add('rl-open');
       if(lib){refresh();query.focus()}else $('load').focus();
     };
@@ -427,21 +433,23 @@ if(typeof document!=='undefined'&&document.querySelector('#core .identity')&&!do
     function write(control,value){
       control.value=value;restoreRichEditor(control);control.dispatchEvent(new Event('input',{bubbles:true}));
     }
-    function done(msg){dialog.close();updateDerived();scheduleStaticSave();toast(msg)}
+    function done(msg){updateDerived();scheduleStaticSave();toast(msg)}
     const meta=r=>[RuleLibrary.labels.get(r.kind),r.level==null?'':r.kind==='spell'?spellLevelLabel(r.level):r.level+' 级',lib.ids.get(r.parent_id)?.zh,r.book,r.edition].filter(Boolean).join(' · ');
     function actions(r,bar){
       const button=(text,apply)=>{
         const el=make('button',text,bar.children.length?'':'rl-primary');
         el.onclick=()=>{if(!document.querySelector('.sheet').inert)apply()};
         bar.append(el);
+        return el;
       };
       const f=r.fields;
-      if(r.kind==='spell')button('填入法术表单',()=>{dialog.close();openSpellForm();pickRuleSpell(RuleLibrary.spell(r))});
+      if(r.kind==='spell')button('填入法术表单',()=>{openSpellForm();pickRuleSpell(RuleLibrary.spell(r))});
       if(r.kind==='class'||(r.kind==='subclass'&&lib.ids.has(r.parent_id))){
         const clazz=r.kind==='class'?r:lib.ids.get(r.parent_id);
-        const current=classEntry();
+        const isCurrent=()=>classEntry()?.id===RuleLibrary.oldId(clazz);
+        let slotButton;
         button(r.kind==='class'?'选用此职业':'选用此子职业',()=>{
-          const switched=current?.id!==RuleLibrary.oldId(clazz);
+          const switched=!isCurrent();
           const target=r.kind==='subclass'?r.zh:switched?'':subclassInput.value;
           if((switched&&(classInput.value||subclassInput.value)||subclassInput.value&&subclassInput.value!==target)
               &&!confirm('将更换职业或子职业，并按当前等级更新关联特性。已手写的条目会保留，继续吗？'))return;
@@ -449,17 +457,20 @@ if(typeof document!=='undefined'&&document.querySelector('#core .identity')&&!do
           selectedSubclassId=r.kind==='subclass'?RuleLibrary.oldId(r):switched?'':selectedSubclassId;
           write(classInput,clazz.zh);write(subclassInput,target);
           document.querySelector('#class-matches').hidden=true;
+          $('current').hidden=!classEntry();
+          if(slotButton)slotButton.hidden=!isCurrent();
           done(characterLevel()?'已选择 '+r.zh:'已选择 '+r.zh+'，请填写等级');
         });
         const slots=clazz.slots?.[characterLevel()];
-        if(slots&&current?.id===RuleLibrary.oldId(clazz)){
+        if(slots){
           const label=slots.map((v,i)=>v?i+1+'环 × '+v:'').filter(Boolean).join('，');
-          if(label)button('填入当前等级法术位',()=>{
+          if(label)slotButton=button('填入当前等级法术位',()=>{
             if(!confirm('按 '+clazz.zh+' '+characterLevel()+' 级的单职业表设置法术位？\n'+label+'\n将替换九个环阶的数量，并保留仍有效的已用标记。'))return;
             const saved=collectSpellSlots();
             for(let i=1;i<=9;i++)saved[i].count=String(slots[i-1]||0);
             restoreSpellSlots(saved);done('已更新法术位');
           });
+          if(slotButton)slotButton.hidden=!isCurrent();
         }
       }
       if(['feat','option','gift','lore','feature','subfeature','species','background'].includes(r.kind)){
@@ -483,11 +494,11 @@ if(typeof document!=='undefined'&&document.querySelector('#core .identity')&&!do
       if(['item','weapon','armor'].includes(r.kind)){
         button('加入背包',()=>{
           createInventoryEntry(RuleImport.item(r));
-          done('已加入背包物品');
+          done('已将「'+r.zh+'」加入背包');
         });
         if(r.kind==='weapon')button('填入空白攻击栏',()=>{
           const tr=[...document.querySelectorAll('[data-attack-row]')].find(row=>[...row.querySelectorAll('input')].every(x=>!x.value.trim()));
-          if(!tr){failure('没有空白攻击栏，已保留原有攻击。');return}
+          if(!tr){toast('没有空白攻击栏，已保留原有攻击。');return}
           const inputs=tr.querySelectorAll('input');
           write(inputs[0],r.zh);write(inputs[2],f.伤害);write(inputs[3],[f.词条,f.精通].filter(Boolean).join(' · '));
           done('已填写武器，请核对攻击加值');

@@ -483,10 +483,10 @@ if(typeof document!=='undefined')(() => {
     if(!r||!open)closeReader();
     if(!r){
       message(entry,'选择一个词条即可在这里阅读。');
-      document.title='规则书 · 冒险者角色卡';
+      document.title='规则书';
       return;
     }
-    document.title=(open?r.zh+' · ':'')+'规则书 · 冒险者角色卡';
+    document.title=open?r.zh:'规则书';
     if(mobile.matches&&!open)return;
     if(open&&mobile.matches){
       mode(true);$('back').querySelector('span').textContent=history.state?.fromEntry?'返回上页':'返回列表';

@@ -9,11 +9,16 @@ const art = '/assets/grove/stream.webp';
 
 test('all pages install one standalone app with correctly sized public icons', () => {
   const manifest = JSON.parse(read('/manifest.webmanifest'));
+  assert.equal(manifest.name, '四叶草');
+  assert.equal(manifest.short_name, '四叶草');
   assert.equal(manifest.display, 'standalone');
   assert.deepEqual([manifest.start_url, manifest.scope, manifest.id], ['/', '/', '/']);
   assert.equal(manifest.related_applications[0].id, new URL(manifest.id, origin).href);
-  for (const page of ['index', 'characters', 'account', 'character', 'rules']) {
+  const titles = { index: '四叶草 · D&amp;D 角色卡', characters: '我的角色', account: '账号', character: '角色编辑', rules: '规则书' };
+  for (const [page, title] of Object.entries(titles)) {
     const html = read('/' + page + '.html').toString();
+    assert.ok(html.includes('<title>' + title + '</title>'));
+    assert.ok(html.includes('name="apple-mobile-web-app-title" content="四叶草"'));
     assert.match(html, /rel="manifest" href="\/manifest.webmanifest"/);
     assert.match(html, /rel="apple-touch-icon" sizes="180x180" href="\/assets\/grove\/apple-touch-icon.png"/);
     assert.match(html, /src="\/js\/pwa\.js(?:\?v=\d+)?"/);
