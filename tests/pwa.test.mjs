@@ -31,6 +31,43 @@ test('all pages install one standalone app with correctly sized public icons', (
   }
 });
 
+function mobileHome({ standalone = false, saved = false, lookup } = {}) {
+  const button = { hidden: true, addEventListener() {} };
+  const window = { isSecureContext: true, addEventListener() {} };
+  window.top = window;
+  let action;
+  const document = {
+    getElementById: id => id === 'install-app' ? button : { open: false, addEventListener() {} },
+    querySelector: selector => selector === '.home-actions' ? { append(el) { action = el; } } : null,
+    addEventListener() {}
+  };
+  runInNewContext(read('/js/pwa.js').toString(), {
+    window, document, location: { protocol: 'https:' },
+    navigator: { standalone, getInstalledRelatedApps: lookup },
+    localStorage: {
+      getItem: () => saved ? '1' : null,
+      setItem() { saved = true; },
+      removeItem() { saved = false; }
+    },
+    matchMedia: query => ({ matches: query.includes('max-width') })
+  });
+  assert.equal(action, button);
+  return button;
+}
+
+test('mobile installation help is reachable before images and browser status finish loading', () => {
+  assert.equal(mobileHome({ lookup: () => new Promise(() => {}) }).hidden, false);
+  assert.equal(mobileHome({ standalone: true }).hidden, true);
+});
+
+test('a fresh browser result overrides a previous installation hint on mobile', async () => {
+  const removed = mobileHome({ saved: true, lookup: async () => [] });
+  const installed = mobileHome({ lookup: async () => [{ platform: 'webapp' }] });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(removed.hidden, false);
+  assert.equal(installed.hidden, true);
+});
+
 function worker() {
   const listeners = {};
   const removed = [];

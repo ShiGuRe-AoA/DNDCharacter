@@ -26,6 +26,7 @@
   let pendingPrompt;
   let installed = false;
   try { installed = localStorage.getItem(installKey) === '1'; } catch {}
+  let unverifiedHint = installed;
 
   function render() {
     if (!button) return;
@@ -34,6 +35,7 @@
   }
 
   function remember(value) {
+    unverifiedHint = false;
     installed = value;
     try {
       if (value) localStorage.setItem(installKey, '1');
@@ -49,6 +51,17 @@
   if (inApp()) remember(true);
   if (!button) return;
 
+  // Use one control and keep keyboard order consistent with the visible layout.
+  const actions = document.querySelector('.home-actions');
+  const ornament = button.nextElementSibling;
+  const compact = matchMedia('(max-width: 680px)');
+  function placeButton() {
+    if (compact.matches && actions) actions.append(button);
+    else ornament.before(button);
+  }
+  placeButton();
+  compact.addEventListener?.('change', placeButton);
+
   async function checkInstalled(prompt = null) {
     if (inApp()) return render();
     if (navigator.getInstalledRelatedApps) {
@@ -56,6 +69,7 @@
         const apps = await navigator.getInstalledRelatedApps();
         // Only this site's own PWA is declared as a related web app.
         if (apps.some(app => app.platform === 'webapp')) return remember(true);
+        if (unverifiedHint) return remember(false);
       } catch {}
     }
     // A fresh prompt after uninstall supersedes a previous local hint.
@@ -71,15 +85,23 @@
   });
   window.addEventListener('storage', event => {
     if (event.key !== installKey) return;
+    unverifiedHint = false;
     installed = event.newValue === '1';
     render();
   });
   mode.addEventListener?.('change', render);
-  window.addEventListener('pageshow', () => checkInstalled());
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) checkInstalled();
+  });
   window.addEventListener('focus', () => checkInstalled());
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) checkInstalled();
   });
+
+  // This deferred script runs before large images finish loading. A slow or
+  // unavailable install-status API should not prevent access to the guide.
+  render();
+  checkInstalled();
 
   function instructions() {
     const ua = navigator.userAgent;

@@ -258,7 +258,19 @@ h1 {
   .edition svg { width: 3.5em }
   h1 { font-size: clamp(2rem,9.8vw,3rem); margin-block: .88rem .68rem; letter-spacing: .065em }
   .note { max-width: none; font-size: clamp(.76rem,3.48vw,1rem); letter-spacing: .016em }
-  .start { margin: 1.32rem auto 0; min-width: 11em; min-height: 3.1em }
+  .home-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: min(3vw, 1rem); margin-top: 1.32rem }
+  .home-actions .start { margin: 0; min-width: min(11em, 46vw); padding-inline: 3vw }
+  .home-actions #install-app {
+    min-height: 3.1rem;
+    padding-inline: min(3.5vw, 1.2rem);
+    color: var(--cream);
+    border-color: #d3b56c;
+    background: #123d30;
+    border-radius: 6px 15px;
+  }
+  .home-actions #install-app svg { color: var(--gold) }
+  .home-actions #install-app:hover { background: #20503f }
+  .home-actions #install-app:focus-visible { outline-color: var(--gold) }
 }
 @media (max-width: 420px) {
   .entry { gap: .87rem }
