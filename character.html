@@ -632,16 +632,27 @@ h1,h2,h3,h4,p { margin:0 }
   .death-track input[type=hidden],.sheet input[type=hidden]{display:none!important}
   .death-track button{color:inherit;width:1.75rem;height:1.75rem;padding:0;border:2px solid;border-radius:100%;background:transparent;cursor:pointer}
   .death-track button[aria-pressed=true]{background:currentColor;box-shadow:inset 0 0 0 4px #fffaf0}
-  .fracture-layer{pointer-events:none;position:fixed;inset:0;z-index:9;display:none;color:#81211a;--edge:1.2rem;opacity:.55;box-shadow:inset 0 0 var(--edge) #84291f70}
-  .fracture-layer svg{position:absolute;width:clamp(5rem,12vw,12rem);height:auto;filter:drop-shadow(1px 1px #fff8e2)}
-  .fracture-layer svg:first-child{left:0;top:25%}
-  .fracture-layer svg:nth-child(2){bottom:14%;right:0;transform:rotate(180deg)}
-  .fracture-layer svg:nth-child(3){bottom:0;left:0;transform:scaleY(-1)}
-  .fracture-layer svg:nth-child(4){right:0;top:6%;transform:scaleX(-1)}
-  .sheet:is([data-fractures="1"],[data-fractures="2"],[data-fractures="3"])~.fracture-layer{display:block}
-  .sheet[data-fractures="1"]~.fracture-layer svg:nth-child(n+2),.sheet[data-fractures="2"]~.fracture-layer svg:nth-child(n+3){display:none}
-  .sheet[data-fractures="2"]~.fracture-layer{opacity:.72;--edge:2.2rem}
-  .sheet[data-fractures="3"]~.fracture-layer{opacity:.9;--edge:3.5rem}
+  #fracture-toggle{color:#6e3025;background:#fff8e9;border:1px solid #b98763;border-radius:.5rem;padding:.47rem .64rem;font:600 .86rem/1.4 var(--sans);white-space:nowrap;cursor:pointer}
+  #fracture-toggle[hidden]{display:none}
+  @media screen{
+    .sheet.fractured>.content,.sheet.fractured>.hero{filter:url(#sheet-break)}
+    .sheet.fractured>.content{background:linear-gradient(var(--hp-tint),var(--hp-tint)),#f7f5e9}
+    .sheet.fractured:not([data-fractures="1"]){background:none;box-shadow:none}
+    .sheet.fractured:not([data-fractures="1"])>.footer{border-top-color:transparent}
+    .sheet.fractured:not([data-fractures="1"])>:is(.hero,.content){
+      filter:url(#sheet-break) drop-shadow(1px 3px 3px #30190dda);
+    }
+    .sheet.fractured .death-controls{background:#fffaf0}
+    .sheet.fractured:not([data-fractures="1"]) .death-controls{
+      width:fit-content;padding:.78rem 1.1rem .65rem;margin:-.65rem -.78rem .5rem;
+      box-shadow:inset 0 0 0 2px #694638,inset 0 0 0 5px #fffaea,inset 0 0 0 6px #b59a72;
+    }
+    .sheet.fractured .death-controls .death-track:last-child{margin-bottom:.25rem}
+    @media(max-width:640px){
+      #fracture-toggle{padding:.44rem .27rem;font-size:.78rem}
+      .sheet:is([data-fractures="2"],[data-fractures="3"]) .rail a{font-size:.8rem;white-space:nowrap;min-width:0}
+    }
+  }
   .remaining-count{display:inline-flex;align-items:center;gap:.35rem;color:inherit;font:700 .95rem var(--sans);white-space:nowrap}
   .remaining-count input{width:3rem!important;min-width:0;text-align:center;color:#173a2c;background:#fffef8;border:1px solid #99ad92;border-radius:.4rem;padding:.23rem;font:inherit;appearance:textfield}
   .remaining-count input::-webkit-inner-spin-button{appearance:none}
@@ -656,7 +667,7 @@ h1,h2,h3,h4,p { margin:0 }
     .feature-entry .feature-entry-slots .feature-use-pip{width:1.45rem;height:1.45rem}
   }
   #add-attack{margin-top:.65rem}
-  @media print{.fracture-layer,#add-attack{display:none!important}}
+  @media print{#fracture-toggle,#add-attack{display:none!important}}
 </style>
 <meta name="referrer" content="same-origin">
 <link rel="stylesheet" href="css/share.css" id="share-styles">
@@ -674,6 +685,7 @@ if(new URLSearchParams(location.search).has("view")){
 <header class="hero"><div><p class="eyebrow">D&amp;D · FIFTH EDITION</p><h1>角色编辑</h1><p class="hero-note">记录属性、旅途与故事，陪伴角色走过每一次冒险。</p></div></header>
 <div class="chapter-tools">
 <nav class="rail" aria-label="章节导航"><a href="#core">核心</a><a href="#combat">战斗</a><a href="#features">特性</a><a href="#profile">档案</a><a href="#spells">法术</a></nav>
+<button type="button" id="fracture-toggle" aria-pressed="false" hidden>查看原卡</button>
 <aside class="modifier-drawer" id="modifier-drawer" aria-label="自动计算修正"><button type="button" class="modifier-tab" id="modifier-toggle" aria-expanded="false" aria-controls="modifier-content">修正</button><div class="modifier-content" id="modifier-content"><h2>自动计算修正</h2><p class="modifier-intro">启用常见特性后，它们会参与派生数值计算；手动覆写仍然拥有最高优先级。</p><div class="modifier-list"><label class="modifier-option"><input type="checkbox" data-modifier="tough" data-save-skip><span><strong>健壮</strong><small>每个角色等级额外增加 2 点最大生命值。</small></span></label><label class="modifier-option"><input type="checkbox" data-modifier="jack-of-all-trades" data-save-skip><span><strong>万事通</strong><small>所有技能鉴定额外增加熟练加值的一半，结果向下取整。</small></span></label></div><div class="modifier-numeric-section"><h3>检定与施法修正</h3><p>这些数值只参与自动计算，留空视为 0。</p><div class="modifier-numeric-grid">
 <label>技能检定加值<input type="number" step="1" data-modifier-value="skillBonus" data-save-skip placeholder="+0"></label>
 <label>豁免检定加值<input type="number" step="1" data-modifier-value="saveBonus" data-save-skip placeholder="+0"></label>
@@ -690,7 +702,7 @@ if(new URLSearchParams(location.search).has("view")){
 
 <section class="chapter" id="combat"><div class="chapter-head"><span class="mark" aria-hidden="true"></span><h2>战斗与检定</h2></div><p class="subtitle" hidden></p>
 <div class="grid combat"><div class="panel stat"><strong>护甲等级 AC</strong><input aria-label="护甲等级" inputmode="numeric" data-field="combat.armorClass"></div><div class="panel stat"><strong>先攻</strong><input class="auto-field" id="initiative" data-auto="initiative" data-auto-skip aria-label="先攻" inputmode="numeric" data-field="combat.initiative"></div><div class="panel stat"><strong>速度</strong><input aria-label="速度" data-field="combat.speed"></div><div class="panel stat"><strong>熟练加值</strong><input class="auto-field" data-auto="proficiency-bonus" id="proficiency-bonus" aria-label="熟练加值" inputmode="numeric" value="2" data-field="combat.proficiencyBonus"></div><div class="panel stat"><strong>被动察觉</strong><input class="auto-field" id="passive-perception" data-auto="passive-perception" data-auto-skip aria-label="被动察觉" inputmode="numeric" data-field="combat.passivePerception"></div></div>
-<div class="grid three" style="margin-top:1rem"><div class="panel field"><h3 class="panel-title">生命值</h3><label>上限</label><input class="auto-field" id="hp-max" data-auto="hp-max" inputmode="numeric" data-field="combat.hitPoints.maximum"><label>当前</label><input id="hp-current" inputmode="numeric" data-field="combat.hitPoints.current"><label>临时</label><input id="hp-temp" inputmode="numeric" data-field="combat.hitPoints.temporary"><div class="hp-bar" id="hp-bar" aria-label="生命值比例"><div class="hp-fill" id="hp-fill"></div></div><p class="hp-label" id="hp-label">尚未填写生命值</p></div><div class="panel field"><h3 class="panel-title">生命骰</h3><label>总数</label><input class="auto-field" id="hit-dice-count" data-auto="hit-dice-count" inputmode="numeric" data-field="combat.hitDice.total"><label>类型</label><input class="auto-field" id="hit-die-type" data-auto="hit-die-type" placeholder="例如 d8" data-field="combat.hitDice.denomination"><p class="auto-hint">匹配单一职业与等级后自动填写；手动输入可覆盖，清空可恢复自动计算。</p></div><div class="panel field"><h3 class="panel-title">死亡豁免</h3><div class="death-track" data-save-track="successes"><span>成功</span><input type="hidden" data-field="combat.deathSaves.successes"></div><div class="death-track" data-save-track="failures"><span>失败</span><input type="hidden" data-field="combat.deathSaves.failures"></div><label>状态与备注</label><input data-field="combat.deathSaves.notes"></div></div>
+<div class="grid three" style="margin-top:1rem"><div class="panel field"><h3 class="panel-title">生命值</h3><label>上限</label><input class="auto-field" id="hp-max" data-auto="hp-max" inputmode="numeric" data-field="combat.hitPoints.maximum"><label>当前</label><input id="hp-current" inputmode="numeric" data-field="combat.hitPoints.current"><label>临时</label><input id="hp-temp" inputmode="numeric" data-field="combat.hitPoints.temporary"><div class="hp-bar" id="hp-bar" aria-label="生命值比例"><div class="hp-fill" id="hp-fill"></div></div><p class="hp-label" id="hp-label">尚未填写生命值</p></div><div class="panel field"><h3 class="panel-title">生命骰</h3><label>总数</label><input class="auto-field" id="hit-dice-count" data-auto="hit-dice-count" inputmode="numeric" data-field="combat.hitDice.total"><label>类型</label><input class="auto-field" id="hit-die-type" data-auto="hit-die-type" placeholder="例如 d8" data-field="combat.hitDice.denomination"><p class="auto-hint">匹配单一职业与等级后自动填写；手动输入可覆盖，清空可恢复自动计算。</p></div><div class="panel field"><div class="death-controls"><h3 class="panel-title">死亡豁免</h3><div class="death-track" data-save-track="successes"><span>成功</span><input type="hidden" data-field="combat.deathSaves.successes"></div><div class="death-track" data-save-track="failures"><span>失败</span><input type="hidden" data-field="combat.deathSaves.failures"></div></div><label>状态与备注</label><input data-field="combat.deathSaves.notes"></div></div>
 <div class="grid skills-layout" style="margin-top:1rem"><div class="skill-side"><div class="panel"><h3 class="panel-title">豁免检定</h3><div class="checks" id="saves"></div><p class="legend"><i></i> 未熟练　<i class="p"></i> 熟练　<i class="e"></i> 精通<span class="edit-hint">；连续点击标记切换</span></p></div><div class="panel field"><h3 class="panel-title">其他熟练与感知</h3><label>工具熟练</label><textarea data-field="combat.otherProficiencies.tools"></textarea><label>护甲与武器熟练</label><textarea data-field="combat.otherProficiencies.armorAndWeapons"></textarea><input type="hidden" data-field="combat.passiveInvestigationInsight"><label>伤害抗性</label><textarea data-field="combat.damageResistances" data-save-skip placeholder="例如，火焰、寒冷"></textarea></div></div><div class="panel"><h3 class="panel-title">技能</h3><div class="checks" id="skills"></div><p class="legend"><i></i> 未熟练　<i class="p"></i> 熟练　<i class="e"></i> 精通（双倍熟练加值）</p></div></div>
 <div class="panel" style="margin-top:1rem"><h3 class="panel-title">攻击与施法</h3><table><thead><tr><th>名称</th><th>攻击加值</th><th>伤害 / 类型</th><th>射程 / 备注</th></tr></thead><tbody id="attacks"></tbody></table><button type="button" class="feature-add edit-hint" id="add-attack">＋ 添加攻击</button></div>
 </section>
@@ -783,7 +795,7 @@ if(new URLSearchParams(location.search).has("view")){
     </div>
   </form>
 </dialog>
-<div class="fracture-layer" aria-hidden="true"></div>
+<script src="js/fractures.js"></script>
 <script src="js/sheet-formulas.js"></script>
 <script>
 const __HEAD_HTML=(()=>{const head=document.head.cloneNode(true);head.querySelectorAll('#share-styles,#view-guard,[data-pwa]').forEach(el=>el.remove());return head.outerHTML})();
@@ -1439,15 +1451,17 @@ document.querySelectorAll('.check .prof').forEach(button=>button.addEventListene
   setRank(row,(Number(button.dataset.rank)+1)%3);
   updateDerived();scheduleStaticSave();
 }));
-const cracks=document.querySelector('.fracture-layer');
-cracks.innerHTML='<svg viewBox="0 0 160 210" fill="none" aria-hidden="true"><path fill="currentColor" d="M0 4L34 50 28 69 58 85 63 111 94 120 135 163 95 123 60 114 55 87 23 71 29 52 0 16ZM0 174L16 138 45 126 61 111 45 129 18 141 0 184Z"/><path stroke="currentColor" d="M31 51L73 46 91 14M28 69L16 88 0 84M56 86L78 75 98 86 122 72M94 122L135 108 154 115M43 126L58 155 54 172 79 204M18 139L5 125 0 107"/></svg>'.repeat(4);
+const showFractures=typeof createSheetFractures==='function'?createSheetFractures(document.querySelector('.sheet')):()=>{};
 const deathTracks=document.querySelectorAll('.death-track');
 function renderDeathSaves(){
   for(const track of deathTracks){
     const raw=track.querySelector('input').value;
     const n=Math.min(3,Math.max(0,Math.floor(sheetNumber(raw)??(raw.match(/[●✓✔]/g)||[]).length)));
     const failure=track.dataset.saveTrack==='failures';
-    if(failure)document.querySelector('.sheet').dataset.fractures=n;
+    if(failure){
+      document.querySelector('.sheet').dataset.fractures=n;
+      showFractures(n);
+    }
     track.querySelectorAll('button').forEach((button,index)=>button.setAttribute('aria-pressed',String(index<n)));
   }
 }
@@ -2770,7 +2784,8 @@ function buildStaticHTML(){
   if(toolbar)toolbar.innerHTML='<button type="button" id="save-static">保存更改</button><span class="toolbar-tip" title="更改会保存在本机，也可以下载更新后的 HTML 文件">已启用本机自动保存</span>';
   const bodyMarkup=doc.body.innerHTML;
   const json=JSON.stringify(data).replace(/<\//g,'<\\/');
-  return '<!doctype html>\n<html lang="zh-CN">'+__HEAD_HTML+'<body>'+bodyMarkup+'\n'+__scriptTag('',createSheetFormulas.toString()+'\nconst SheetFormulas=createSheetFormulas();')+'\n'+__scriptTag('',__SCRIPT_SOURCE)+'\n'+__scriptTag('id="sheet-initial-data" type="application/json"',json)+'\n'+__scriptTag('',STATIC_RUNTIME_SOURCE)+'</body></html>';
+  const effect=typeof createSheetFractures==='function'?createSheetFractures.toString():'';
+  return '<!doctype html>\n<html lang="zh-CN">'+__HEAD_HTML+'<body>'+bodyMarkup+'\n'+__scriptTag('',createSheetFormulas.toString()+'\nconst SheetFormulas=createSheetFormulas();')+'\n'+__scriptTag('',effect)+'\n'+__scriptTag('',__SCRIPT_SOURCE)+'\n'+__scriptTag('id="sheet-initial-data" type="application/json"',json)+'\n'+__scriptTag('',STATIC_RUNTIME_SOURCE)+'</body></html>';
 }
 async function staticDiceAssets(){
   // Re-exporting a downloaded character is entirely local.
