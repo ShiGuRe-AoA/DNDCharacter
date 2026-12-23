@@ -42,7 +42,7 @@
 #dice-extra{width:100%}
 #dice-note{margin:-.35rem 0 0;min-height:1.35rem;color:#566754;font-size:.83rem}
 #dice-note.dice-error{color:#963d31}
-#dice-stage{position:fixed;z-index:48;background:radial-gradient(ellipse at 50% 42%,#eaf2e056,#23332e70);backdrop-filter:blur(2.5px);border-radius:1rem;display:grid;grid-template-rows:minmax(0,1fr) auto;padding:.5rem;touch-action:none;overscroll-behavior:contain}
+#dice-stage{position:fixed;z-index:48;background:transparent;display:grid;grid-template-rows:minmax(0,1fr) auto;padding:.5rem;touch-action:none;overscroll-behavior:contain}
 #dice-stage canvas{display:block;width:100%;height:100%;min-height:0;min-width:0}
 #dice-result{display:flex;align-items:center;justify-content:center;gap:.8rem;align-self:end;justify-self:center;background:#123729;color:#fffbe8;border:1px solid #d5bb7b;border-radius:1rem;padding:.75rem 1.15rem;margin:0 auto calc(.75rem + env(safe-area-inset-bottom));box-shadow:0 8px 32px #08191042;max-width:min(46rem,100%);max-height:38dvh;overflow:auto;flex-wrap:wrap}
 #dice-result>div{flex:1;min-width:7rem;overflow-wrap:anywhere}
