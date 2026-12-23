@@ -16,7 +16,7 @@ test('all pages install one standalone app with correctly sized public icons', (
     const html = read('/' + page + '.html').toString();
     assert.match(html, /rel="manifest" href="\/manifest.webmanifest"/);
     assert.match(html, /rel="apple-touch-icon" sizes="180x180" href="\/assets\/grove\/apple-touch-icon.png"/);
-    assert.match(html, /src="\/js\/pwa.js"/);
+    assert.match(html, /src="\/js\/pwa\.js(?:\?v=\d+)?"/);
   }
   for (const file of ['sw.js', 'manifest.webmanifest', '_headers']) {
     assert.ok(read('/.assetsignore').toString().split(/\r?\n/).includes('!/' + file));
@@ -31,27 +31,31 @@ test('all pages install one standalone app with correctly sized public icons', (
   }
 });
 
+test('the footer contains a visible installation link and usable instructions without JavaScript', () => {
+  const html = read('/index.html').toString();
+  const footer = html.match(/<div class="colophon wrap">([\s\S]*?)<\/div>/)[1];
+  assert.match(footer, /<a id="install-app" href="#install-help">[\s\S]*安装应用/);
+  assert.match(html, /<section id="install-help"[\s\S]*添加到桌面[\s\S]*收起说明/);
+  assert.equal((html.match(/id="install-app"/g) || []).length, 1);
+});
+
 function mobileHome({ standalone = false, saved = false, lookup } = {}) {
-  const button = { hidden: true, addEventListener() {} };
+  const button = { hidden: false, addEventListener() {} };
   const window = { isSecureContext: true, addEventListener() {} };
   window.top = window;
-  let action;
   const document = {
     getElementById: id => id === 'install-app' ? button : { open: false, addEventListener() {} },
-    querySelector: selector => selector === '.home-actions' ? { append(el) { action = el; } } : null,
     addEventListener() {}
   };
   runInNewContext(read('/js/pwa.js').toString(), {
-    window, document, location: { protocol: 'https:' },
+    window, document, location: { protocol: 'https:', origin },
     navigator: { standalone, getInstalledRelatedApps: lookup },
     localStorage: {
       getItem: () => saved ? '1' : null,
       setItem() { saved = true; },
       removeItem() { saved = false; }
-    },
-    matchMedia: query => ({ matches: query.includes('max-width') })
+    }
   });
-  assert.equal(action, button);
   return button;
 }
 
@@ -60,11 +64,15 @@ test('mobile installation help is reachable before images and browser status fin
   assert.equal(mobileHome({ standalone: true }).hidden, true);
 });
 
-test('a fresh browser result overrides a previous installation hint on mobile', async () => {
+test('a stale hint or unrelated app cannot hide the link on a phone', async () => {
   const removed = mobileHome({ saved: true, lookup: async () => [] });
-  const installed = mobileHome({ lookup: async () => [{ platform: 'webapp' }] });
+  const unknown = mobileHome({ saved: true });
+  const other = mobileHome({ lookup: async () => [{ platform: 'webapp', id: origin + '/other' }] });
+  const installed = mobileHome({ lookup: async () => [{ platform: 'webapp', url: origin + '/manifest.webmanifest' }] });
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(removed.hidden, false);
+  assert.equal(unknown.hidden, false);
+  assert.equal(other.hidden, false);
   assert.equal(installed.hidden, true);
 });
 

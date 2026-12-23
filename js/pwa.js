@@ -1,10 +1,10 @@
 'use strict';
 
 (() => {
-  if (!window.isSecureContext || !/^https?:$/.test(location.protocol) || window.top !== window) return;
+  if (!/^https?:$/.test(location.protocol) || window.top !== window) return;
 
   async function registerWorker() {
-    if (!('serviceWorker' in navigator)) return;
+    if (!window.isSecureContext || !('serviceWorker' in navigator)) return;
     const registration = await navigator.serviceWorker.register('/sw.js', {
       scope: '/', updateViaCache: 'none'
     });
@@ -18,15 +18,13 @@
   }
   registerWorker().catch(() => {}); // Storage restrictions must not break installation help.
 
-  const mode = matchMedia('(display-mode: standalone), (display-mode: window-controls-overlay)');
-  const inApp = () => mode.matches || navigator.standalone === true;
+  const mode = window.matchMedia && window.matchMedia('(display-mode: standalone), (display-mode: window-controls-overlay)');
+  const inApp = () => (mode && mode.matches) || navigator.standalone === true;
   const installKey = 'dnd.pwa.installed';
   const button = document.getElementById('install-app');
   const guide = document.getElementById('install-guide');
   let pendingPrompt;
   let installed = false;
-  try { installed = localStorage.getItem(installKey) === '1'; } catch {}
-  let unverifiedHint = installed;
 
   function render() {
     if (!button) return;
@@ -35,7 +33,7 @@
   }
 
   function remember(value) {
-    unverifiedHint = false;
+    // Notify open tabs, but never hide a new page based on a stale storage flag.
     installed = value;
     try {
       if (value) localStorage.setItem(installKey, '1');
@@ -51,25 +49,19 @@
   if (inApp()) remember(true);
   if (!button) return;
 
-  // Use one control and keep keyboard order consistent with the visible layout.
-  const actions = document.querySelector('.home-actions');
-  const ornament = button.nextElementSibling;
-  const compact = matchMedia('(max-width: 680px)');
-  function placeButton() {
-    if (compact.matches && actions) actions.append(button);
-    else ornament.before(button);
+  function isThisApp(app) {
+    if (app.platform !== 'webapp') return false;
+    const root = location.origin + '/';
+    return app.id === root || app.id === '/' ||
+      app.url === root + 'manifest.webmanifest' || app.url === '/manifest.webmanifest';
   }
-  placeButton();
-  compact.addEventListener?.('change', placeButton);
 
   async function checkInstalled(prompt = null) {
     if (inApp()) return render();
     if (navigator.getInstalledRelatedApps) {
       try {
         const apps = await navigator.getInstalledRelatedApps();
-        // Only this site's own PWA is declared as a related web app.
-        if (apps.some(app => app.platform === 'webapp')) return remember(true);
-        if (unverifiedHint) return remember(false);
+        if (apps.some(isThisApp)) return remember(true);
       } catch {}
     }
     // A fresh prompt after uninstall supersedes a previous local hint.
@@ -85,11 +77,10 @@
   });
   window.addEventListener('storage', event => {
     if (event.key !== installKey) return;
-    unverifiedHint = false;
     installed = event.newValue === '1';
     render();
   });
-  mode.addEventListener?.('change', render);
+  if (mode && mode.addEventListener) mode.addEventListener('change', render);
   window.addEventListener('pageshow', event => {
     if (event.persisted) checkInstalled();
   });
@@ -112,10 +103,11 @@
         '如有“作为网页 App 打开”选项，请开启它，再轻点“添加”。'
       ];
     }
-    if (/Android/.test(ua)) {
+    if (/Android|MiuiBrowser|MQQBrowser/i.test(ua)) {
       return [
-        '在 Chrome 打开本站，轻点右上角的菜单。',
-        '选择“安装应用”或“添加到主屏幕”，再选择“安装”并确认。'
+        '打开浏览器菜单，查找“安装应用”“添加到桌面”或“添加到主屏幕”。',
+        '如果有“安装”选项，选择它并确认。桌面快捷方式可能仍在浏览器中打开。',
+        '若没有安装选项，可用 Chrome 打开本站，选择“添加到主屏幕”再选“安装”。'
       ];
     }
     if (/Macintosh/.test(ua) && /Version\/.+Safari\//.test(ua)) {
@@ -137,8 +129,10 @@
     ];
   }
 
-  button.addEventListener('click', async () => {
+  button.addEventListener('click', async event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     if (pendingPrompt) {
+      event.preventDefault();
       const prompt = pendingPrompt;
       pendingPrompt = null;
       try {
@@ -147,18 +141,23 @@
         if (choice.outcome === 'accepted') remember(true);
         return;
       } catch {
-        // The browser may revoke a prompt before the user clicks.
+        // The original link was cancelled, so explicitly open the HTML guide.
+        location.hash = button.hash;
+        return;
       }
     }
 
-    const steps = instructions();
-    if (!guide.showModal) return window.alert(steps.join('\n'));
-    guide.querySelector('ol').replaceChildren(...steps.map(text => {
+    // Keep the plain link functional in browsers without native dialogs.
+    if (!guide.showModal) return;
+    const list = guide.querySelector('ol');
+    list.textContent = '';
+    for (const text of instructions()) {
       const item = document.createElement('li');
       item.textContent = text;
-      return item;
-    }));
+      list.appendChild(item);
+    }
     guide.showModal();
+    event.preventDefault();
   });
   guide.addEventListener('click', event => {
     if (event.target !== guide) return;
