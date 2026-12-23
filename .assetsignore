@@ -4,6 +4,9 @@
 !/character.html
 !/account.html
 !/rules.html
+!/manifest.webmanifest
+!/sw.js
+!/_headers
 !/css/
 !/js/
 !/assets/

@@ -156,6 +156,41 @@ h1 {
 .colophon::before,.colophon::after { content: ""; height: 1px; flex: 1; background: linear-gradient(90deg, #ac904500,#ac904595) }
 .colophon::after { transform: scaleX(-1) }
 .colophon svg { width: min(3.6rem,9vw) }
+#install-app, #install-guide button {
+  cursor: pointer;
+  border: 1px solid #aa8c50;
+  border-radius: 5px 12px;
+  min-height: 44px;
+  padding: .55rem 1.25rem;
+  font: 700 .96rem/1.4 var(--serif);
+  letter-spacing: .06em;
+  color: #214c39;
+  background: #fffcf280;
+}
+#install-app:not([hidden]) { display: inline-flex; gap: .5rem; align-items: center }
+#install-app:not([hidden]) + span { display: none }
+#install-app svg { width: 1.18rem }
+#install-app:hover { background: #fffaf0; border-color: #765820 }
+#install-app:focus-visible, #install-guide button:focus-visible { outline: 3px solid #387356; outline-offset: 3px }
+#install-guide {
+  width: min(25rem, 92vw);
+  border: 1px solid #ae9154;
+  border-radius: 16px;
+  padding: clamp(1.2rem, 5vw, 2rem);
+  color: var(--pine);
+  background: var(--grain), #fffbef;
+  box-shadow: 0 20px 60px #00160966;
+  font: 1rem/1.7 var(--body);
+}
+#install-guide:not([open]) { display: none }
+#install-guide::backdrop { background: #051e18ac }
+#install-guide img { display: block; margin: auto; border-radius: 14px }
+#install-guide h2 { text-align: center; font: 800 1.35rem/1.4 var(--serif); margin: .75rem 0 1.2rem }
+#install-guide ol { padding-left: 1.5rem }
+#install-guide li + li { margin-top: .45rem }
+#install-guide li::marker { font-weight: 700; color: #855e24 }
+#install-guide p { color: #526153; font-size: .89rem }
+#install-guide button { background: #1b4937; color: var(--cream); margin-top: 1.25rem; width: 100% }
 @media (min-width: 1750px) {
   .scene { width: 109rem; mask-image: linear-gradient(90deg,transparent, black 15%); right: max(0px, calc(50% - 59rem)) }
   .forest::after { background: linear-gradient(90deg,#071e1b 0%,#071e1b99 calc(50% - 27rem),transparent calc(50% - 10rem)) }

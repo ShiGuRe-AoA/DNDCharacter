@@ -4,6 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c2821">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/grove/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="冒险者角色卡">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <script src="/js/pwa.js" defer></script>
   <title>冒险者角色卡</title>
   <link rel="stylesheet" href="css/site.css">
 </head>
@@ -91,12 +98,25 @@
           </div>
         </a>
       </div>
-      <div class="colophon wrap" aria-hidden="true">
+      <div class="colophon wrap">
         <svg viewBox="0 0 68 22" aria-hidden="true"><use href="#twig" transform="translate(65 12) scale(-1 1)"/></svg>
+        <button type="button" id="install-app" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>
+          </svg>
+          安装应用
+        </button>
         <span aria-hidden="true">✦</span>
         <svg viewBox="0 0 68 22" aria-hidden="true"><use href="#twig" transform="translate(3 12)"/></svg>
       </div>
     </section>
   </main>
+  <dialog id="install-guide" aria-labelledby="install-title">
+    <img src="/assets/grove/apple-touch-icon.png" alt="" width="56" height="56">
+    <h2 id="install-title">安装冒险者角色卡</h2>
+    <ol></ol>
+    <p>本机角色可能与浏览器分开保存，建议先导出 JSON 备份。查阅规则和访问云端角色仍需联网。</p>
+    <form method="dialog"><button autofocus>知道了</button></form>
+  </dialog>
 </body>
 </html>

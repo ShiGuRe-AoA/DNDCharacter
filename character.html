@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102d25">
 <title>冒险者角色卡 · 角色编辑</title>
+<link rel="manifest" href="/manifest.webmanifest" data-pwa>
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/grove/apple-touch-icon.png" data-pwa>
+<meta name="mobile-web-app-capable" content="yes" data-pwa>
+<meta name="apple-mobile-web-app-capable" content="yes" data-pwa>
+<meta name="apple-mobile-web-app-title" content="冒险者角色卡" data-pwa>
+<meta name="apple-mobile-web-app-status-bar-style" content="default" data-pwa>
+<script src="/js/pwa.js" defer data-pwa></script>
 <style>
 :root { --ink:#20352c; --muted:#526153; --paper:#fffcf4; --pine:#235d46; --deep:#153e30; --gold:#ab8139; --sage:#81a481; --rose:#b55455; --line:#afbba9; --shadow:0 10px 34px #0c2e221c; --heading:"Noto Serif SC","Songti SC",STSong,serif; --sans:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif }
 *{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0;color:var(--ink);font-family:var(--sans)}
@@ -746,7 +753,7 @@ if(new URLSearchParams(location.search).has("view")){
   </form>
 </dialog>
 <script>
-const __HEAD_HTML=(()=>{const head=document.head.cloneNode(true);head.querySelectorAll('#share-styles,#view-guard').forEach(el=>el.remove());return head.outerHTML})();
+const __HEAD_HTML=(()=>{const head=document.head.cloneNode(true);head.querySelectorAll('#share-styles,#view-guard,[data-pwa]').forEach(el=>el.remove());return head.outerHTML})();
 const __BODY_HTML=(()=>{const c=document.body.cloneNode(true);c.querySelectorAll('script').forEach(s=>s.remove());return c.outerHTML})();
 const __SCRIPT_SOURCE=document.currentScript?document.currentScript.textContent:'';
 let __sheetId=null;
