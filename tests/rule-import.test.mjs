@@ -31,6 +31,17 @@ function fixture(){
     resources:{equipment:'旧笔记',currency:{gp:'12'}},featureEntries:{race:[],classFeatures:[{name:'手写条目'}],other:[]},
     formattedText:{'identity.race':'<b>人类</b>','resources.equipment':'<em>旧笔记</em>'},extensions:{unrelated:[1,2]}};
 }
+test('level formulas select features and uses without replacing the saved expression',()=>{
+  const source=fixture();
+  source.abilities={cha:'14+2'};
+  source.identity.level='1+@cha';
+  const {card}=plan(source,[druid,moon,shape]);
+  assert.equal(card.identity.level,'1+@cha');
+  assert.equal(card.identity.classText,'德鲁伊 4级');
+  assert.equal(card.featureEntries.classFeatures.find(f=>f.ruleId===shape.id).maxUses,'3');
+  assert.ok(card.featureEntries.classFeatures.some(f=>f.ruleFeature==='lunar'));
+  assert.ok(!card.featureEntries.classFeatures.some(f=>f.ruleFeature==='high'));
+});
 test('batch plans route all supported entries without mutating the saved sheet or its formatting',()=>{
   const source=fixture();
   const result=plan(source,[druid,moon,shape,lunar,option,spell,feat,species,background,...gear]);

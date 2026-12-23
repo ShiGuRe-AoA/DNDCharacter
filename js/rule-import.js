@@ -3,6 +3,7 @@
 // Rule IDs are the only data shared between the two marking interfaces.
 // Keep the actual import independent of the DOM and of the selected repository.
 const RuleImport=(()=>{
+  const formulas=typeof module!=='undefined'&&module.exports?require('./sheet-formulas.js'):SheetFormulas;
   const key='dnd.rulebook.marks.v1';
   const targets={
     class:'职业',subclass:'子职业',spell:'法术书',feature:'职业特性',subfeature:'职业特性',option:'职业特性',
@@ -78,7 +79,6 @@ const RuleImport=(()=>{
       }
       write('className',base.zh,'职业');
       identity.localClassKey=id;
-      identity.classText=[base.zh,identity.level?identity.level+'级':''].filter(Boolean).join(' ');
       delete format['identity.classText'];
       if(sub||switched){
         write('subclassName',sub?.zh||'','子职业');
@@ -92,6 +92,9 @@ const RuleImport=(()=>{
       const extra=identity.resourcePacks.filter(p=>!previous.has(p)).map(p=>p==='third'?'第三方资源':'DND'+p);
       if(extra.length)warnings.push('为职业联动启用 '+extra.join('、'));
     }
+    const pb=card.automation?.overrides?.['proficiency-bonus'];
+    const {level}=formulas.resolve(card.abilities,identity.level,pb?.overridden?pb.value:null);
+    if(base)identity.classText=[base.zh,level?level+'级':''].filter(Boolean).join(' ');
     function append(list,r,value,duplicate){
       if(!Array.isArray(list))throw Error('角色卡的条目格式异常，未修改存档。');
       if(list.some(duplicate)){skipped.push(r.zh);return}
@@ -114,14 +117,13 @@ const RuleImport=(()=>{
         const list=entries[group(r.kind)]??=[];
         const automatic=list.find(x=>x.ruleFeature===oldId(r.id));
         if(automatic){automatic.ruleId=r.id;delete automatic.ruleFeature}
-        append(list,r,feature(r,identity.level),x=>x.ruleId===r.id||
+        append(list,r,feature(r,level),x=>x.ruleId===r.id||
           (!x.ruleId&&!x.ruleFeature&&clean(x.name)===r.zh));
       }
     }
     // Mirror the editor's level-based catalog on the saved copy. An explicit mark
     // is kept even below its normal level, and takes precedence over an auto entry.
-    const level=Number(identity.level);
-    if(base&&Number.isInteger(level)&&level>=1&&level<=20){
+    if(base&&level!==null){
       const parents=[base.id];
       if(identity.subclassId)parents.push('subclass:'+identity.subclassId);
       const eligible=parents.flatMap(id=>children.get(id)||[]).filter(r=>

@@ -59,6 +59,8 @@ input,textarea{width:100%;border:0;border-bottom:1px solid var(--line);backgroun
 .rich-source{display:none!important}
 .rich-editor{width:100%;min-height:1.9rem;height:auto;padding:.22rem .12rem;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;line-height:1.65;outline:0;white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible}
 .rich-editor:focus{border-color:var(--pine);box-shadow:0 2px 0 #235d461c}
+.rich-editor[aria-invalid="true"]:not(:focus){outline:2px solid #a64231;outline-offset:1px}
+.rich-editor[data-numeric]:focus{overflow-wrap:anywhere;min-width:0}
 .rich-editor:empty:before{content:attr(data-placeholder);color:#677367;pointer-events:none}
 textarea.rich-source+.rich-editor{min-height:2.6rem;resize:none}
 .feature-grid textarea.rich-source+.rich-editor{min-height:3.4rem}
@@ -651,7 +653,7 @@ if(new URLSearchParams(location.search).has("view")){
 </div></div></div></aside>
 </div>
 <div class="content">
-<section class="chapter" id="core"><div class="chapter-head"><span class="mark" aria-hidden="true"></span><h2>角色核心</h2></div><p class="subtitle" hidden></p>
+<section class="chapter" id="core"><div class="chapter-head"><span class="mark" aria-hidden="true"></span><h2>角色核心</h2></div><p class="subtitle edit-hint">数值栏支持四则运算和括号。输入 1+@cha 可加上魅力调整值，@pb 代表熟练加值。点回数值可编辑原式。</p>
 <div class="panel grid identity"><div class="field"><label>角色名称</label><input placeholder="在此写下名字" data-field="identity.name"></div><div class="field"><label>职业</label><input id="class-level" placeholder="例如：战士" data-field="identity.className"><ul class="spell-matches" id="class-matches" aria-label="职业建议" hidden></ul></div><div class="field"><label>子职业</label><input id="character-subclass" data-field="identity.subclassName"><ul class="spell-matches" id="subclass-matches" aria-label="子职业建议" hidden></ul></div><div class="field"><label>等级</label><input id="character-level" inputmode="numeric" placeholder="1–20" data-field="identity.level"></div><div class="field"><label>种族</label><input data-field="identity.race"></div><div class="field"><label>背景</label><input data-field="identity.background"></div><div class="field"><label>玩家名称</label><input data-field="identity.playerName"></div><div class="field"><label>阵营</label><input data-field="identity.alignment"></div><div class="field"><label>经验值</label><input data-field="identity.experience"></div><div class="field"><label>激励</label><input data-field="identity.inspiration"></div></div>
 <div class="ability-showcase"><div class="grid abilities">
 <article class="ability"><h3>力量 STR</h3><input class="score" data-ability="str" inputmode="numeric" aria-label="力量值" data-field="abilities.str"><output class="modifier" data-mod="str">—</output></article><article class="ability"><h3>敏捷 DEX</h3><input class="score" data-ability="dex" inputmode="numeric" aria-label="敏捷值" data-field="abilities.dex"><output class="modifier" data-mod="dex">—</output></article><article class="ability"><h3>体质 CON</h3><input class="score" data-ability="con" inputmode="numeric" aria-label="体质值" data-field="abilities.con"><output class="modifier" data-mod="con">—</output></article><article class="ability"><h3>智力 INT</h3><input class="score" data-ability="int" inputmode="numeric" aria-label="智力值" data-field="abilities.int"><output class="modifier" data-mod="int">—</output></article><article class="ability"><h3>感知 WIS</h3><input class="score" data-ability="wis" inputmode="numeric" aria-label="感知值" data-field="abilities.wis"><output class="modifier" data-mod="wis">—</output></article><article class="ability"><h3>魅力 CHA</h3><input class="score" data-ability="cha" inputmode="numeric" aria-label="魅力值" data-field="abilities.cha"><output class="modifier" data-mod="cha">—</output></article>
@@ -752,6 +754,7 @@ if(new URLSearchParams(location.search).has("view")){
     </div>
   </form>
 </dialog>
+<script src="js/sheet-formulas.js"></script>
 <script>
 const __HEAD_HTML=(()=>{const head=document.head.cloneNode(true);head.querySelectorAll('#share-styles,#view-guard,[data-pwa]').forEach(el=>el.remove());return head.outerHTML})();
 const __BODY_HTML=(()=>{const c=document.body.cloneNode(true);c.querySelectorAll('script').forEach(s=>s.remove());return c.outerHTML})();
@@ -1081,13 +1084,25 @@ spellForm.addEventListener('submit',event=>{
   scheduleStaticSave();
 });
 
+// Typing "16" passes through "1". Keep spent uses across intermediate counts
+// until the user finishes editing the source of a formula.
+let editingPips=null;
+function priorPips(holder,states){
+  if(!editingPips)return states;
+  if(!editingPips.has(holder))editingPips.set(holder,states);
+  return editingPips.get(holder);
+}
+function slotCount(raw,values){
+  const n=sheetNumber(raw,values);
+  return Number.isInteger(n)?Math.max(0,Math.min(20,n)):0;
+}
 function renderSpellSlotPips(level,preserve=true,usedStates=null){
   const countInput=document.querySelector(`[data-slot-count="${level}"]`);
   const pips=document.querySelector(`[data-slot-pips="${level}"]`);
   if(!countInput||!pips)return;
-  const raw=countInput.value.trim();
-  const count=raw!==''&&Number.isInteger(Number(raw))?Math.max(0,Math.min(20,Number(raw))):0;
-  const old=preserve?[...pips.querySelectorAll('.slot-pip')].map(btn=>btn.classList.contains('used')):[];
+  const count=slotCount(countInput.value);
+  if(preserve&&!usedStates&&pips.childElementCount===count)return;
+  const old=preserve?priorPips(pips,[...pips.children].map(btn=>btn.classList.contains('used'))):[];
   const states=Array.isArray(usedStates)?usedStates:old;
   pips.innerHTML='';
   for(let i=0;i<count;i++){
@@ -1147,13 +1162,25 @@ function markEmptySpells(){
     group.classList.toggle('empty',!hasSpells&&!group.querySelector('.slot-pip'));
   }
 }
-const abilityMod=ability=>{const el=document.querySelector(`[data-ability="${ability}"]`);if(!el||el.value.trim()==='')return null;const score=Number(el.value);return Number.isFinite(score)?Math.floor((score-10)/2):null};
-const proficiencyBonus=()=>{const value=Number(document.querySelector('#proficiency-bonus').value);return Number.isFinite(value)?value:0};
+function sheetNumbers(){
+  const scores=Object.fromEntries(saveDefs.map(([,key])=>[key,document.querySelector('[data-ability="'+key+'"]').value]));
+  const level=document.querySelector('#character-level').value.trim()||classTotalLevel(document.querySelector('#class-level').value);
+  const pb=document.querySelector('#proficiency-bonus');
+  return SheetFormulas.resolve(scores,level,pb.dataset.overridden==='1'?pb.value:null);
+}
+const keywordValues=()=>sheetNumbers().values;
+const sheetNumber=(raw,values)=>SheetFormulas.evaluate(raw,key=>(values??=keywordValues())[key]);
+const abilityMod=key=>keywordValues()[key]??null;
 const modifierInputs=()=>[...document.querySelectorAll('[data-modifier]')];
 const modifierEnabled=key=>Boolean(document.querySelector(`[data-modifier="${key}"]`)?.checked);
-const modifierNumeric=key=>{const raw=document.querySelector(`[data-modifier-value="${key}"]`)?.value?.trim();const n=raw?Number(raw):0;return Number.isFinite(n)?n:0};
+const modifierNumeric=(key,values)=>sheetNumber(document.querySelector('[data-modifier-value="'+key+'"]')?.value,values)??0;
 function saveModifierNumeric(){const result={};document.querySelectorAll('[data-modifier-value]').forEach(input=>{result[input.dataset.modifierValue]=input.value});return result}
-function restoreModifierNumeric(data={}){document.querySelectorAll('[data-modifier-value]').forEach(input=>input.value=data?.[input.dataset.modifierValue]??'')}
+function restoreModifierNumeric(data={}){
+  document.querySelectorAll('[data-modifier-value]').forEach(input=>{
+    input.value=data?.[input.dataset.modifierValue]??'';
+    restoreRichEditor(input);
+  });
+}
 
 const autoFields=()=>[...document.querySelectorAll('[data-auto]')];
 const applyAuto=(key,value)=>{const el=document.querySelector(`[data-auto="${key}"]`);if(!el||el.dataset.overridden==='1')return;el.value=value===null||value===undefined?'':String(value)};
@@ -1199,25 +1226,19 @@ function classTotalLevel(text){
   const total=levels.reduce((a,b)=>a+b,0);
   return total>=1&&total<=20?total:null;
 }
-function updateProficiencyBonus(){
-  const level=characterLevel();
-  const pb=level===null?2:2+Math.floor((level-1)/4);
-  applyAuto('proficiency-bonus',pb);
-}
-function updateSpellAuto(){
+function updateSpellAuto(values){
   const classText=document.querySelector('#spell-class')?.value.trim()||document.querySelector('#class-level')?.value.trim()||'';
   const keys={str:'力量',dex:'敏捷',con:'体质',int:'智力',wis:'感知',cha:'魅力'};
   const catalogAbility=document.querySelector('#spell-class').value.trim()?null:classEntry()?.casting_ability;
   applyAuto('spell-ability',keys[catalogAbility]||matchSpellAbility(classText));
   const ability=normalizedAbilityKey(document.querySelector('#spell-ability')?.value);
-  const mod=ability?abilityMod(ability):null;
-  const pb=proficiencyBonus();
-  applyAuto('spell-save-dc',mod===null?'':8+mod+pb+modifierNumeric('spellDCBonus'));
-  applyAuto('spell-attack-bonus',mod===null?'':bonus(mod+pb+modifierNumeric('spellAttackBonus')));
+  const mod=values[ability],pb=values.pb;
+  applyAuto('spell-save-dc',mod==null||pb===null?'':8+mod+pb+modifierNumeric('spellDCBonus',values));
+  applyAuto('spell-attack-bonus',mod==null||pb===null?'':bonus(mod+pb+modifierNumeric('spellAttackBonus',values)));
 }
 
-function updateClassAndHealth(){
-  const text=document.querySelector('#class-level').value.trim(),level=characterLevel(),con=abilityMod('con');
+function updateClassAndHealth(level,con){
+  const text=document.querySelector('#class-level').value.trim();
   const catalogClass=classEntry();
   const matched=catalogClass?{die:catalogClass.hit_die}:matchClass(text);
   applyAuto('hit-die-type',matched?`d${matched.die}`:'');
@@ -1226,9 +1247,10 @@ function updateClassAndHealth(){
 }
 function updateHpVisual(){
   const maxEl=document.querySelector('#hp-max'),currentEl=document.querySelector('#hp-current'),bar=document.querySelector('#hp-bar'),fill=document.querySelector('#hp-fill'),label=document.querySelector('#hp-label'),sheet=document.querySelector('.sheet');
-  const hasMax=maxEl.value.trim()!==''&&Number.isFinite(Number(maxEl.value))&&Number(maxEl.value)>0,hasCurrent=currentEl.value.trim()!==''&&Number.isFinite(Number(currentEl.value));
+  const max=sheetNumber(maxEl.value),current=sheetNumber(currentEl.value);
+  const hasMax=max!==null&&max>0,hasCurrent=current!==null;
   if(!hasMax||!hasCurrent){fill.style.width='0%';bar.classList.remove('low','zero');sheet.classList.remove('hp-low','hp-zero');label.textContent=document.documentElement.classList.contains('view-only')?'生命值尚未完整填写':'填写当前与最大生命值后显示血量';bar.setAttribute('aria-label','生命值尚未完整填写');return}
-  const max=Number(maxEl.value),current=Number(currentEl.value),ratio=Math.max(0,Math.min(1,current/max)),zero=current<=0,low=!zero&&ratio<.5;
+  const ratio=Math.max(0,Math.min(1,current/max)),zero=current<=0,low=!zero&&ratio<.5;
   fill.style.width=`${ratio*100}%`;bar.classList.toggle('low',low);bar.classList.toggle('zero',zero);sheet.classList.toggle('hp-low',low);sheet.classList.toggle('hp-zero',zero);label.textContent=`${current} / ${max}（${Math.round(ratio*100)}%）`;bar.setAttribute('aria-label',`当前生命值 ${current}，最大生命值 ${max}，剩余 ${Math.round(ratio*100)}%`);
 }
 let lastRadarFrame;
@@ -1238,7 +1260,8 @@ function updateRadar(){
   const wrap=canvas.parentElement,ctx=canvas.getContext('2d');
   const dpr=Math.min(window.devicePixelRatio||1,2),width=Math.max(180,wrap.clientWidth),height=Math.max(160,wrap.clientHeight);
   const defs=[['力量','str'],['敏捷','dex'],['体质','con'],['智力','int'],['感知','wis'],['魅力','cha']];
-  const raw=defs.map(([,key])=>{const input=document.querySelector(`[data-ability="${key}"]`);const value=Number(input.value);return input.value.trim()!==''&&Number.isFinite(value)?Math.max(0,value):0});
+  const values=keywordValues();
+  const raw=defs.map(([,key])=>Math.max(0,sheetNumber(document.querySelector('[data-ability="'+key+'"]').value,values)??0));
   const frame=[width,height,dpr,...raw].join(',');
   if(frame===lastRadarFrame)return;
   lastRadarFrame=frame;
@@ -1255,23 +1278,33 @@ function updateRadar(){
   ctx.font='600 11px system-ui,sans-serif';ctx.fillStyle='rgba(38,66,54,.83)';for(let ring=1;ring<=4;ring++){const value=Math.round(max*ring/4);ctx.fillText(String(value),cx+4,cy-radius*ring/4+7)}
   const summary=defs.map(([label],i)=>`${label} ${raw[i]||'未填写'}`).join(' · ');canvas.setAttribute('aria-label',`六维属性雷达图：${summary}`);document.querySelector('#radar-summary').textContent=raw.some(Boolean)?summary:`填写属性后实时生成能力轮廓（当前刻度上限 ${max}）`;
 }
+let previousLevel;
 function updateDerived(){
-  updateProficiencyBonus();
-  document.querySelectorAll('[data-mod]').forEach(el=>{const value=abilityMod(el.dataset.mod);el.textContent=value===null?'—':bonus(value)});
-  document.querySelectorAll('[data-ability-row]').forEach(el=>{
-    const mod=abilityMod(el.dataset.abilityRow),rank=Number(el.querySelector('.prof').dataset.rank);
-    const isSkill=el.dataset.key.startsWith('skill-');
-    const jack=isSkill&&rank===0&&modifierEnabled('jack-of-all-trades')?Math.floor(proficiencyBonus()/2):0;
-    const extra=modifierNumeric(isSkill?'skillBonus':'saveBonus');
-    applyAuto(el.dataset.key,mod===null?'':bonus(mod+rank*proficiencyBonus()+jack+extra));
+  const {level,values}=sheetNumbers();
+  const pb=values.pb;
+  applyAuto('proficiency-bonus',pb);
+  document.querySelectorAll('[data-mod]').forEach(el=>{
+    const value=values[el.dataset.mod];
+    el.textContent=value===null?'—':bonus(value);
   });
-  const dex=abilityMod('dex');applyAuto('initiative',dex===null?'':bonus(dex));
-  const perception=document.querySelector('[data-key="skill-perception"] .derived'),perceptionValue=perception.value.trim()===''?null:Number(perception.value);applyAuto('passive-perception',Number.isFinite(perceptionValue)?10+perceptionValue:'');
-  updateClassAndHealth();
-  updateSpellAuto();
+  const skillBonus=modifierNumeric('skillBonus',values),saveBonus=modifierNumeric('saveBonus',values);
+  document.querySelectorAll('[data-ability-row]').forEach(el=>{
+    const mod=values[el.dataset.abilityRow],rank=Number(el.querySelector('.prof').dataset.rank);
+    const isSkill=el.dataset.key.startsWith('skill-');
+    const jack=isSkill&&rank===0&&modifierEnabled('jack-of-all-trades');
+    const extra=isSkill?skillBonus:saveBonus;
+    applyAuto(el.dataset.key,mod===null||((rank||jack)&&pb===null)?'':bonus(mod+rank*pb+(jack?Math.floor(pb/2):0)+extra));
+  });
+  applyAuto('initiative',values.dex===null?'':bonus(values.dex));
+  const perception=sheetNumber(document.querySelector('[data-key="skill-perception"] .derived').value,values);
+  applyAuto('passive-perception',perception===null?'':10+perception);
+  updateClassAndHealth(level,values.con);
+  updateSpellAuto(values);
   updateHpVisual();
   refreshDerivedEditors();
-  refreshKeywordDisplays();
+  refreshKeywordDisplays(values);
+  if(previousLevel!==level&&/[@＠]/.test(levelInput.value))scheduleClassRules();
+  previousLevel=level;
   queueRadar();
 }
 document.querySelectorAll('.prof').forEach(button=>button.addEventListener('click',()=>{const rank=(Number(button.dataset.rank)+1)%3;button.dataset.rank=String(rank);const label=button.parentElement.querySelector('span').textContent;button.setAttribute('aria-label',`${label}：${rankName[rank]}`);updateDerived()}));
@@ -1354,12 +1387,6 @@ function plainTextToRichHTML(text){
     .replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]))
     .split('\n').join('<br>');
 }
-function keywordValues(){
-  const proficiency=document.querySelector('#proficiency-bonus').value.trim();
-  const values={pb:proficiency&&Number.isFinite(Number(proficiency))?Number(proficiency):null};
-  for(const [,key] of saveDefs)values[key]=abilityMod(key);
-  return values;
-}
 function replaceKeywordText(text,values=keywordValues()){
   return text.replace(/(?<![a-z0-9_@])@(pb|str|dex|con|int|wis|cha)(?![a-z0-9_])/gi,
     (_,key)=>values[key.toLowerCase()]==null?'—':String(values[key.toLowerCase()]));
@@ -1406,8 +1433,18 @@ const keywordControls=new Set();
 const keywordPattern=/(?<![a-z0-9_@])@(pb|str|dex|con|int|wis|cha)(?![a-z0-9_])/i;
 function storeRichHTML(control,html){
   control.dataset.richHtml=html;
-  if(keywordPattern.test(control.value))keywordControls.add(control);
+  if(keywordPattern.test(control.value)||(control._numeric&&/[@＠]/.test(control.value)))keywordControls.add(control);
   else keywordControls.delete(control);
+}
+function numericDisplay(control,raw,values){
+  const n=control.matches('[data-feature-field=maxUses],[data-feature-field=currentUses]')?featureUsesNumber(raw,values):sheetNumber(raw,values);
+  if(n===null)return null;
+  if(control.matches('[data-slot-count]'))return Number.isInteger(n)?slotCount(raw,values):null;
+  if(control.matches('[data-feature-field=maxUses]'))return featureMaxUses(control.closest('.feature-entry'),values);
+  if(control.matches('[data-feature-field=currentUses]'))return Math.max(0,Math.min(featureMaxUses(control.closest('.feature-entry'),values),Math.floor(n)));
+  if(control.matches('[data-item-field=quantity]'))return itemQuantity(raw,values);
+  if(control.id==='character-level'&&(!Number.isInteger(n)||n<1||n>20))return null;
+  return n;
 }
 function refreshRichDisplay(control,values){
   const editor=control._richEditor;
@@ -1418,8 +1455,26 @@ function refreshRichDisplay(control,values){
   }
   if(editor===document.activeElement)return;
   const raw=control.value.trim();
-  const display=control.matches('[data-feature-field=maxUses]')&&/^max\(/i.test(raw)
-    ?String(featureUsesNumber(raw,values)??'—'):renderKeywordHTML(control.dataset.richHtml,values);
+  let display;
+  // The shared Investigation / Insight field may also contain two literal scores.
+  const pair=control.dataset.field==='combat.passiveInvestigationInsight'&&/^\d+\s*\/\s*\d+$/.test(SheetFormulas.normalize(raw));
+  if(control._numeric&&!pair&&SheetFormulas.isFormula(raw)){
+    const n=numericDisplay(control,raw,values);
+    const missing=n===null&&/^@(pb|str|dex|con|int|wis|cha)$/i.test(raw);
+    if(n===null&&!missing){
+      editor.setAttribute('aria-invalid','true');
+      editor.title='无法计算，请检查公式、引用的属性和数值范围';
+      display=control.dataset.richHtml;
+    }else{
+      editor.removeAttribute('aria-invalid');
+      editor.title=raw;
+      display=missing?'—':String(n);
+    }
+  }else{
+    editor.removeAttribute('aria-invalid');
+    editor.removeAttribute('title');
+    display=renderKeywordHTML(control.dataset.richHtml,values);
+  }
   if(editor.innerHTML!==display)editor.innerHTML=display;
 }
 function refreshDerivedEditors(){
@@ -1428,20 +1483,26 @@ function refreshDerivedEditors(){
   }
 }
 let previousKeywordValues;
-function refreshKeywordDisplays(){
-  const values=keywordValues();
+function refreshKeywordDisplays(values=keywordValues()){
   if(previousKeywordValues&&Object.keys(values).every(key=>values[key]===previousKeywordValues[key]))return;
   previousKeywordValues=values;
+  let inventoryChanged=false;
+  const summons=new Set(),features=new Set();
   for(const control of keywordControls){
     if(!control.isConnected){keywordControls.delete(control);continue}
     refreshRichDisplay(control,values);
-    if(control.matches('[data-feature-field=maxUses]')){
-      const card=control.closest('.feature-entry');
-      if(featureMaxUses(card,values)!==featureUsedFlags(card).length)renderFeatureEntryPips(card,true);
-    }
+    if(control.matches('[data-slot-count]'))renderSpellSlotPips(Number(control.dataset.slotCount),true);
+    if(control.matches('[data-feature-field=maxUses],[data-feature-field=currentUses]'))features.add(control.closest('.feature-entry'));
     if(control.matches('[data-feature-field=name]'))updateFeatureEntrySummary(control.closest('.feature-entry'));
-    if(control.matches('[data-summon-field=name]'))updateSummonSummary(control.closest('.summon-card'));
+    if(control.matches('[data-summon-field],[data-summon-ability]'))summons.add(control.closest('.summon-card'));
+    if(control.matches('[data-item-field]'))inventoryChanged=true;
   }
+  for(const card of features){
+    if(featureMaxUses(card,values)!==featureUsedFlags(card).length)renderFeatureEntryPips(card,true);
+    else refreshFeatureCurrentFormula(card);
+  }
+  for(const card of summons)updateSummonSummary(card);
+  if(inventoryChanged)updateInventory();
   for(const entry of keywordSpells){
     if(!entry.isConnected){keywordSpells.delete(entry);continue}
     renderSpellEntry(entry,values);
@@ -1453,14 +1514,26 @@ function attachRichEditor(root=document){
     control.classList.add('rich-source');
     const editor=document.createElement('div');
     const multiline=control.tagName==='TEXTAREA';
-    const numeric=control.type==='number'||control.inputMode==='numeric';
+    const numeric=control.type==='number'||control.inputMode==='numeric'||control.matches(
+      '[data-field="identity.experience"],[data-field="identity.inspiration"],[data-field="combat.speed"],[data-field="combat.passiveInvestigationInsight"],'+
+      '[data-field^="resources.currency."],[data-field="resources.encumbrance"],[data-field$=".attackBonus"],'+
+      '[data-field$=".damageAndType"],[data-field="combat.deathSaves.successes"],[data-field="combat.deathSaves.failures"],'+
+      '[data-field="profile.age"],[data-field="profile.height"],[data-field="profile.weight"],'+
+      '[data-summon-field=speed],[data-summon-field=proficiency]');
+    control._numeric=numeric;
     if(control.type==='number')control.type='text';
     editor.className='rich-editor';
     editor.contentEditable='true';
     editor.setAttribute('role','textbox');
     editor.setAttribute('aria-multiline',String(multiline));
     editor.dataset.placeholder=control.getAttribute('placeholder')||'';
-    editor.inputMode=control.inputMode||(numeric?'numeric':'text');
+    // Numeric-only phone keyboards cannot enter @, parentheses or operators.
+    editor.inputMode=numeric?'text':control.inputMode||'text';
+    if(numeric){
+      editor.dataset.numeric='';
+      editor.spellcheck=false;
+      editor.setAttribute('autocapitalize','off');
+    }
     const label=control.getAttribute('aria-label')||control.labels?.[0]?.textContent.trim()||
       (control.previousElementSibling?.matches('label') && control.previousElementSibling.textContent.trim())||
       control.closest('.field,label,.stat')?.querySelector('label,strong,.panel-title')?.textContent.trim()||
@@ -1480,6 +1553,7 @@ function attachRichEditor(root=document){
     let edited=false;
     editor.addEventListener('focus',()=>{
       edited=false;
+      if(numeric)editingPips=new Map();
       if(editor.innerHTML!==control.dataset.richHtml)editor.innerHTML=control.dataset.richHtml;
     });
     function commitInput(isComposing=false){
@@ -1497,6 +1571,7 @@ function attachRichEditor(root=document){
     editor.addEventListener('compositionend',()=>commitInput());
     editor.addEventListener('blur',()=>{
       if(edited)control.dispatchEvent(new Event('change',{bubbles:true}));
+      if(numeric)editingPips=null;
       refreshRichDisplay(control);
     });
     editor.addEventListener('keydown',event=>{
@@ -1522,7 +1597,8 @@ function restoreRichEditor(control,html){
   control._richValue=control.value;
   storeRichHTML(control,safe);
   const editor=control._richEditor;
-  editor.innerHTML=editor===document.activeElement?control.dataset.richHtml:renderKeywordHTML(control.dataset.richHtml);
+  if(editor===document.activeElement)editor.innerHTML=control.dataset.richHtml;
+  else refreshRichDisplay(control);
 }
 
 attachRichEditor();
@@ -1585,20 +1661,17 @@ function escapeSummon(value){
 }
 function updateSummonSummary(card){
   const name=card.querySelector('[data-summon-field="name"]').value.trim()||'未命名召唤物';
-  const current=card.querySelector('[data-summon-field="hpCurrent"]').value.trim();
-  const max=card.querySelector('[data-summon-field="hpMax"]').value.trim();
+  const hp=key=>{
+    const raw=card.querySelector('[data-summon-field="'+key+'"]').value.trim();
+    return sheetNumber(raw)??(raw&&!SheetFormulas.isFormula(raw)?raw:'—');
+  };
   card.querySelector('.summon-summary-name').textContent=replaceKeywordText(name);
-  card.querySelector('.summon-summary-hp').textContent=`生命值：${current||'—'} / ${max||'—'}`;
+  card.querySelector('.summon-summary-hp').textContent=`生命值：${hp('hpCurrent')} / ${hp('hpMax')}`;
   card.querySelectorAll('[data-summon-ability]').forEach(scoreInput=>{
     const key=scoreInput.dataset.summonAbility;
     const modInput=card.querySelector(`[data-summon-mod="${key}"]`);
-    const raw=scoreInput.value.trim();
-    if(raw===''||!Number.isFinite(Number(raw))){
-      modInput.value='';
-    }else{
-      const mod=Math.floor((Number(raw)-10)/2);
-      modInput.value=mod>=0?`+${mod}`:String(mod);
-    }
+    const score=sheetNumber(scoreInput.value);
+    modInput.value=score===null?'':bonus(Math.floor((score-10)/2));
     refreshRichDisplay(modInput);
   });
 }
@@ -1618,15 +1691,19 @@ function restoreSummons(items=[]){
 }
 
 const inventoryList=document.getElementById('item-list');
+function itemQuantity(raw,values){
+  return Math.max(0,Math.floor(sheetNumber(raw,values)??0));
+}
 function updateInventory(){
+  const values=keywordValues();
   let total=0;
   for(const card of inventoryList.children){
-    const amount=card.querySelector('[data-item-field=quantity]').value;
+    const amount=itemQuantity(card.querySelector('[data-item-field=quantity]').value,values);
     const name=card.querySelector('[data-item-field=name]').value.trim();
-    card.querySelector('.feature-entry-name').textContent=name||'未命名物品';
+    card.querySelector('.feature-entry-name').textContent=replaceKeywordText(name,values)||'未命名物品';
     card.querySelector('.item-meta').textContent=card.querySelector('select').value;
-    card.querySelector('.item-qty').textContent='× '+(amount||'0');
-    total+=Number(amount)||0;
+    card.querySelector('.item-qty').textContent='× '+amount;
+    total+=amount;
   }
   document.getElementById('item-total').textContent=inventoryList.childElementCount+' 项 · '+total+' 件';
 }
@@ -1641,7 +1718,7 @@ function createInventoryEntry(item={},refresh=true){
       <div class="inventory-fields">
         <div class="field"><label>物品名称</label><input type="text" data-save-skip data-item-field="name" placeholder="例如，治疗药水"></div>
         <label class="field">分类<select data-item-field="kind" data-save-skip><option>普通物品</option><option>武器</option><option>护甲</option><option>魔法物品</option></select></label>
-        <label class="field">数量<input type="number" min="0" step="1" inputmode="numeric" data-item-field="quantity" data-save-skip></label>
+        <label class="field">数量<input type="text" inputmode="numeric" data-item-field="quantity" data-save-skip></label>
       </div>
       <div class="field feature-entry-description"><label>描述与备注</label><textarea data-item-field="description" data-save-skip placeholder="记录属性、效果、重量或来历"></textarea></div>
       <div class="feature-entry-actions"><span class="item-source"></span><button type="button" class="feature-delete">删除物品</button></div>
@@ -1650,14 +1727,18 @@ function createInventoryEntry(item={},refresh=true){
   const kind=card.querySelector('select'),description=card.querySelector('textarea');
   name.value=String(item.name??'');description.value=String(item.description??'');
   kind.value=item.kind||'普通物品';if(!kind.value)kind.selectedIndex=0;
-  quantity.value=String(Math.max(0,Math.floor(Number(item.quantity??1)||0)));
-  quantity.onchange=()=>{quantity.value=String(Math.max(0,Math.floor(Number(quantity.value)||0)));updateInventory()};
+  quantity.value=String(item.quantity??1);
+  quantity.onchange=()=>{
+    if(!SheetFormulas.isFormula(quantity.value))quantity.value=String(itemQuantity(quantity.value));
+    updateInventory();
+  };
   card.querySelector('.item-source').textContent=String(item.source||'');
   card.querySelector('button').onclick=()=>{
     if(!confirm('删除「'+(name.value.trim()||'未命名物品')+'」及其全部数量？'))return;
     card.remove();updateInventory();scheduleStaticSave();
   };
   inventoryList.append(card);
+  attachRichEditor(quantity.parentElement);
   for(const [control,html] of [[name,item.nameHTML],[description,item.richHTML]]){
     attachRichEditor(control.parentElement);
     if(typeof html==='string')restoreImportedRichEditor(control,control.value,html);
@@ -1668,8 +1749,9 @@ function createInventoryEntry(item={},refresh=true){
 function collectInventory(){
   return [...inventoryList.children].map(card=>{
     const name=card.querySelector('[data-item-field=name]'),description=card.querySelector('textarea');
+    const raw=card.querySelector('[data-item-field=quantity]').value;
     return {name:name.value,nameHTML:name.dataset.richHtml,kind:card.querySelector('select').value,
-      quantity:Math.max(0,Math.floor(Number(card.querySelector('[data-item-field=quantity]').value)||0)),
+      quantity:SheetFormulas.isFormula(raw)?raw:itemQuantity(raw),
       description:description.value,richHTML:description.dataset.richHtml,open:card.open,
       source:card.querySelector('.item-source').textContent,ruleId:card.dataset.ruleId};
   });
@@ -1698,19 +1780,17 @@ function updateFeatureEntrySummary(card){
   if(summary)summary.textContent=replaceKeywordText(name);
 }
 function featureUsesNumber(raw,values){
- const resolve=value=>{
-   const keyword=value.match(/^@(pb|str|dex|con|int|wis|cha)$/i);
-   if(keyword)return (values??=keywordValues())[keyword[1].toLowerCase()]??null;
-   return /^[+-]?\d+$/.test(value)?Number(value):null;
- };
- const text=String(raw??'').normalize('NFKC').trim();
+ const text=SheetFormulas.normalize(raw);
  const minimum=text.match(/^max\((\d+)\s*,\s*(@(?:pb|str|dex|con|int|wis|cha))\)$/i);
- if(minimum)return Math.max(Number(minimum[1]),resolve(minimum[2])??0);
- return resolve(text);
+ if(minimum){
+   const floor=sheetNumber(minimum[1]);
+   return floor===null?null:Math.max(floor,sheetNumber(minimum[2],values)??0);
+ }
+ return sheetNumber(text,values);
 }
 function featureMaxUses(card,values){
  const raw=card.querySelector('[data-feature-field="maxUses"]')?.value;
- return Math.max(0,Math.min(99,featureUsesNumber(raw,values)??0));
+ return Math.max(0,Math.min(99,Math.floor(featureUsesNumber(raw,values)??0)));
 }
 function featureUsedFlags(card){return [...card.querySelectorAll('.feature-use-pip')].map(pip=>pip.classList.contains('used'))}
 function syncFeatureCurrentUses(card){
@@ -1725,7 +1805,7 @@ function updateFeaturePip(pip,used,index){
 }
 function renderFeatureEntryPips(card,preserve=true,usedStates=null){
  const holder=card.querySelector('.feature-entry-slots');if(!holder)return;
- const count=featureMaxUses(card),previous=preserve?featureUsedFlags(card):[];
+ const count=featureMaxUses(card),previous=preserve?priorPips(holder,featureUsedFlags(card)):[];
  const states=Array.isArray(usedStates)?usedStates:previous;
  holder.replaceChildren();
  for(let index=0;index<count;index++){
@@ -1734,14 +1814,23 @@ function renderFeatureEntryPips(card,preserve=true,usedStates=null){
    pip.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();updateFeaturePip(pip,!pip.classList.contains('used'),index);syncFeatureCurrentUses(card);scheduleStaticSave()});
    holder.appendChild(pip);
  }
- syncFeatureCurrentUses(card);
+ if(!refreshFeatureCurrentFormula(card))syncFeatureCurrentUses(card);
+}
+function refreshFeatureCurrentFormula(card){
+  const input=card.querySelector('[data-feature-field=currentUses]');
+  if(!SheetFormulas.isFormula(input.value))return false;
+  setFeatureCurrentUses(card,input.value);
+  refreshRichDisplay(input);
+  return true;
 }
 function setFeatureCurrentUses(card,value){
  const max=featureMaxUses(card),parsed=featureUsesNumber(value);
+  const formula=SheetFormulas.isFormula(value);
+  if(formula&&parsed===null)return;
  const current=Math.max(0,Math.min(max,Number.isFinite(parsed)?Math.floor(parsed):max));
  const spent=max-current;
  card.querySelectorAll('.feature-use-pip').forEach((pip,index)=>updateFeaturePip(pip,index<spent,index));
- syncFeatureCurrentUses(card);
+  if(!formula)syncFeatureCurrentUses(card);
 }
 function createFeatureEntry(category,data={}){
   const list=document.querySelector(`#feature-list-${category}`);
@@ -1771,7 +1860,11 @@ function createFeatureEntry(category,data={}){
   const description=details.querySelector('[data-feature-field="description"]');
   description.value=data.description??'';
   nameInput.addEventListener('input',()=>updateFeatureEntrySummary(details));
-  usesInput.addEventListener('input',()=>renderFeatureEntryPips(details,true));
+  if(data.customMax)usesInput.dataset.customMax='1';
+  usesInput.addEventListener('input',()=>{
+    if(details.dataset.ruleFeature)usesInput.dataset.customMax=SheetFormulas.isFormula(usesInput.value)?'1':'0';
+    renderFeatureEntryPips(details,true);
+  });
   currentUsesInput.addEventListener('input',()=>{if(currentUsesInput.value.trim()!=='')setFeatureCurrentUses(details,currentUsesInput.value)});
   currentUsesInput.addEventListener('change',()=>setFeatureCurrentUses(details,currentUsesInput.value));
   usesInput.addEventListener('change',()=>renderFeatureEntryPips(details,true));
@@ -1789,6 +1882,10 @@ function createFeatureEntry(category,data={}){
   attachRichEditor(details);
   if(data.nameHTML!=null)restoreRichEditor(nameInput,data.nameHTML);
   if(data.richHTML!==undefined&&data.richHTML!==null)restoreRichEditor(description,data.richHTML);
+  if(SheetFormulas.isFormula(data.currentUses)){
+    currentUsesInput.value=data.currentUses;
+    restoreRichEditor(currentUsesInput);
+  }
   renderFeatureEntryPips(details,false,Array.isArray(data.used)?data.used:[]);
   if(!Array.isArray(data.used)&&data.currentUses!==undefined&&data.currentUses!=='')setFeatureCurrentUses(details,data.currentUses);
   updateFeatureEntrySummary(details);
@@ -1806,6 +1903,7 @@ function collectFeatureEntries(){
         name:get('name'),
         nameHTML:card.querySelector('[data-feature-field=name]').dataset.richHtml,
         maxUses:get('maxUses'),
+        customMax:card.querySelector('[data-feature-field=maxUses]').dataset.customMax==='1'||undefined,
         currentUses:get('currentUses'),
         used:[...card.querySelectorAll('.feature-entry-slots .feature-use-pip')].map(pip=>pip.classList.contains('used')),
         description:get('description'),
@@ -2099,6 +2197,7 @@ function characterApplyData(data){
     restorePortrait(data.portrait||'');
   }else throw new Error('无法识别的角色卡版本');
   if(data.sheetId)__sheetId=data.sheetId;
+  previousKeywordValues=null;
   scheduleClassRules();
   updateDerived();
   markEmptySpells();
@@ -2141,13 +2240,16 @@ function fvttRandomId(){
   return result;
 }
 function fvttNumber(value){
-  if(value===null||value===undefined||String(value).trim()==='')return null;
+  const n=sheetNumber(value);
+  if(n!==null||SheetFormulas.isFormula(value)||/[@＠]/.test(value))return n;
+  // Preserve old sheets with units like "30 尺" without truncating a failed formula.
   const match=String(value).replace(/,/g,'').match(/-?\d+(?:\.\d+)?/);
   if(!match)return null;
   const number=Number(match[0]);
   return Number.isFinite(number)?number:null;
 }
 function fvttBoolean(value){
+  if(SheetFormulas.isFormula(value))return Boolean(sheetNumber(value));
   const text=String(value??'').trim().toLowerCase();
   return !!text&&!['0','false','no','n','否','无','没有','未激励','未获得'].includes(text);
 }
@@ -2319,9 +2421,9 @@ function buildFVTTActor(snapshot){
     ideal:String(snapshot.ideal||''),
     bond:String(snapshot.bond||''),
     flaw:String(snapshot.flaw||''),
-    age:String(snapshot.age||''),
-    height:String(snapshot.height||''),
-    weight:String(snapshot.weight||''),
+    age:String(sheetNumber(snapshot.age)??snapshot.age??''),
+    height:String(sheetNumber(snapshot.height)??snapshot.height??''),
+    weight:String(sheetNumber(snapshot.weight)??snapshot.weight??''),
     eyes:String(snapshot.eyes||''),
     skin:String(snapshot.skin||''),
     hair:String(snapshot.hair||''),
@@ -2493,7 +2595,7 @@ function buildStaticHTML(){
   if(toolbar)toolbar.innerHTML='<button type="button" id="save-static">保存更改</button><span class="toolbar-tip" title="更改会保存在本机，也可以下载更新后的 HTML 文件">已启用本机自动保存</span>';
   const bodyMarkup=doc.body.innerHTML;
   const json=JSON.stringify(data).replace(/<\//g,'<\\/');
-  return '<!doctype html>\n<html lang="zh-CN">'+__HEAD_HTML+'<body>'+bodyMarkup+'\n'+__scriptTag('',__SCRIPT_SOURCE)+'\n'+__scriptTag('id="sheet-initial-data" type="application/json"',json)+'\n'+__scriptTag('',STATIC_RUNTIME_SOURCE)+'</body></html>';
+  return '<!doctype html>\n<html lang="zh-CN">'+__HEAD_HTML+'<body>'+bodyMarkup+'\n'+__scriptTag('',createSheetFormulas.toString()+'\nconst SheetFormulas=createSheetFormulas();')+'\n'+__scriptTag('',__SCRIPT_SOURCE)+'\n'+__scriptTag('id="sheet-initial-data" type="application/json"',json)+'\n'+__scriptTag('',STATIC_RUNTIME_SOURCE)+'</body></html>';
 }
 function downloadStaticHTML(){
   const html=buildStaticHTML();
@@ -2536,14 +2638,9 @@ function classEntry(){
   if(localRuleLibrary)return localRuleLibrary.resolveClass(key,aliases[key],localClassKey,selectedSubclassId);
   return classCatalog.find(item=>item.id===aliases[key]||[item.name,item.english_name].some(name=>catalogKey(name)===key));
 }
-function characterLevel(){
-  const raw=levelInput.value.normalize('NFKC').trim();
-  if(!raw)return classTotalLevel(classInput.value);
-  const value=Number(raw);
-  return Number.isInteger(value)&&value>=1&&value<=20?value:null;
-}
+function characterLevel(){return sheetNumbers().level}
 function legacyClassText(){
-  const name=classInput.value.trim(),level=levelInput.value.trim();
+  const name=classInput.value.trim(),level=levelInput.value.trim()?characterLevel():null;
   return [name,level?level+'级':''].filter(Boolean).join(' ');
 }
 function restoreClassIdentity(identity={},formattedText={}){
@@ -2619,7 +2716,7 @@ function syncCatalogFeatures(features,level){
     existing.delete(feature.id);
     if(card){
       const input=card.querySelector('[data-feature-field=maxUses]');
-      if(input.value!==maxUses){
+      if(input.dataset.customMax!=='1'&&input.value!==maxUses){
         input.value=maxUses;
         restoreRichEditor(input);
         renderFeatureEntryPips(card,true);

@@ -570,7 +570,7 @@ if(typeof document!=='undefined'&&document.querySelector('#core .identity')&&!do
         }
         panel.append(items);
       }
-      panel.append(make('h4',r.method),make('div',r.body,'rl-body'));
+      panel.append(make('div',r.body,'rl-body'));
     }
     function batch(){
       $('more')?.remove();
