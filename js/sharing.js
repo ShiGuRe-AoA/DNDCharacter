@@ -217,7 +217,7 @@ const CharacterShares = (() => {
       for (const attr of ['contenteditable','role','aria-multiline','inputmode','autofocus','data-placeholder']) text.removeAttribute(attr);
       el.replaceWith(text);
     }
-    for (const el of sheet.querySelectorAll('input, textarea, select, button:not(#modifier-toggle):not(#fracture-toggle)')) el.disabled = true;
+    for (const el of sheet.querySelectorAll('input, textarea, select, button:not(#modifier-toggle)')) el.disabled = true;
     for (const el of sheet.querySelectorAll('.feature-category-footer,.feature-entry-actions,.summon-card-actions,.summon-add,#add-spell,.portrait-controls,.spell-entry-actions button,.spell-matches,.auto-hint,.edit-hint')) el.remove();
     for (const el of sheet.querySelectorAll('.prof')) el.title = el.getAttribute('aria-label');
     const portrait = sheet.querySelector('#portrait-box');
